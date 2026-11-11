@@ -8,6 +8,7 @@ import StudySetsPage from "./pages/StudySetsPage.jsx";
 import SetDetailsPage from "./pages/SetDetailsPage.jsx";
 import ChallengesPage from "./pages/ChallengesPage.jsx";
 import SetEditorPage from "./pages/SetEditorPage.jsx";
+import StudyPage from "./pages/StudyPage.jsx";
 
 const starterSets = [
   {
@@ -157,6 +158,7 @@ export default function App() {
   const [profileUser, setProfileUser] = useState(null);
   const [profileUsername, setProfileUsername] = useState(null);
   const [selectedSet, setSelectedSet] = useState(null);
+  const [studyingSet, setStudyingSet] = useState(null);
   const [editingSet, setEditingSet] = useState(null);
 
   useEffect(() => {
@@ -208,6 +210,7 @@ export default function App() {
     setActiveTab(tab);
     setProfileUsername(null);
     setSelectedSet(null);
+    setStudyingSet(null);
     setEditingSet(null);
     setSearch("");
     setNotice("");
@@ -225,10 +228,20 @@ export default function App() {
 
   function openSet(set) {
     setEditingSet(null);
+    setStudyingSet(null);
     setSelectedSet(set);
     setProfileUsername(null);
     setNotice("");
     getStudySet(set.set_id).then((details) => setSelectedSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
+  }
+
+  function openStudy(set) {
+    setEditingSet(null);
+    setSelectedSet(null);
+    setStudyingSet(set);
+    setProfileUsername(null);
+    setNotice("");
+    getStudySet(set.set_id).then((details) => setStudyingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
   }
 
   function openSetEditor(set = null) {
@@ -316,7 +329,7 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">
-            Your space <span>/</span> <b>{profileUsername ? `@${profileUsername}` : selectedSet ? selectedSet.title : activeTab}</b>
+            Your space <span>/</span> <b>{profileUsername ? `@${profileUsername}` : studyingSet ? studyingSet.title : selectedSet ? selectedSet.title : activeTab}</b>
           </div>
           <div className="top-actions">
             <div className="points">
@@ -325,7 +338,7 @@ export default function App() {
             <button className="avatar small" title="Open your profile" onClick={() => openProfile(currentUser)}>S</button>
           </div>
         </header>
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !editingSet && <section className="welcome-row">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !editingSet && <section className="welcome-row">
           <div>
             <div className="eyebrow">
               <Sparkles size={14}/> YOUR NEXT STUDY SESSION
@@ -340,7 +353,7 @@ export default function App() {
           </div>
         </section>}
 
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !editingSet && <section className="stats-grid">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !editingSet && <section className="stats-grid">
           <div className="stat-card stat-yellow">
             <div className="stat-icon"><BookOpen size={18}/></div>
             <div>
@@ -368,6 +381,14 @@ export default function App() {
             }}
             onSave={saveSet}
           />
+        ) : studyingSet ? (
+          <StudyPage
+            set={studyingSet}
+            onBack={() => {
+              setStudyingSet(null);
+              setSelectedSet(studyingSet);
+            }}
+          />
         ) : selectedSet ? (
           <SetDetailsPage
             set={selectedSet}
@@ -376,6 +397,7 @@ export default function App() {
             onOpenProfile={openProfile}
             onNotice={setNotice}
             onEdit={() => openSetEditor(selectedSet)}
+            onStudy={() => openStudy(selectedSet)}
           />
         ) : profileUsername ? (
           <ProfilePage
@@ -390,6 +412,7 @@ export default function App() {
             onBack={() => setProfileUsername(null)}
             onOpenProfile={openProfile}
             onOpenSet={openSet}
+            onStudy={openStudy}
             onRequestFriend={requestFriend}
             onRemoveFriendRequest={removeFriendRequest}
             onAcceptFriendRequest={acceptFriendRequest}

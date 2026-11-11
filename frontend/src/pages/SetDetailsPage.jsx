@@ -5,7 +5,7 @@ export default function SetDetailsPage({
   currentUser,
   onBack,
   onOpenProfile,
-  onNotice,
+  onStudy,
   onEdit,
 }) {
   const cards = set.cards || set.flashcards || [];
@@ -35,7 +35,7 @@ export default function SetDetailsPage({
         <div className="set-detail-actions">
           <button
             className="primary-action"
-            onClick={() => onNotice(`Study mode for “${set.title}” is the next feature to implement.`)}
+            onClick={onStudy}
           >
             <Play size={16} />
             Start studying

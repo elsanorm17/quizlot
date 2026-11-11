@@ -14,6 +14,7 @@ export default function StudySetsPage({
   setNotice,
   onOpenProfile,
   onOpenSet,
+  onStudy,
   onCreateSet,
 }) {
   const mySets = useMemo(() => sets.filter((set) => set.owner?.toLowerCase() === currentUser), [sets]);
@@ -80,7 +81,7 @@ export default function StudySetsPage({
                 className="start-btn"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setNotice(`Quiz mode for “${set.title}” is the next feature to implement.`);
+                  onStudy(set);
                 }}
                 aria-label={`Start ${set.title}`}
               >
