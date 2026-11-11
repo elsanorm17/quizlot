@@ -9,6 +9,7 @@ import SetDetailsPage from "./pages/SetDetailsPage.jsx";
 import ChallengesPage from "./pages/ChallengesPage.jsx";
 import SetEditorPage from "./pages/SetEditorPage.jsx";
 import StudyPage from "./pages/StudyPage.jsx";
+import QuizPage from "./pages/QuizPage.jsx";
 
 const starterSets = [
   {
@@ -159,6 +160,7 @@ export default function App() {
   const [profileUsername, setProfileUsername] = useState(null);
   const [selectedSet, setSelectedSet] = useState(null);
   const [studyingSet, setStudyingSet] = useState(null);
+  const [quizzingSet, setQuizzingSet] = useState(null);
   const [editingSet, setEditingSet] = useState(null);
 
   useEffect(() => {
@@ -211,6 +213,7 @@ export default function App() {
     setProfileUsername(null);
     setSelectedSet(null);
     setStudyingSet(null);
+    setQuizzingSet(null);
     setEditingSet(null);
     setSearch("");
     setNotice("");
@@ -239,9 +242,24 @@ export default function App() {
     setEditingSet(null);
     setSelectedSet(null);
     setStudyingSet(set);
+    setQuizzingSet(null);
     setProfileUsername(null);
     setNotice("");
     getStudySet(set.set_id).then((details) => setStudyingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
+  }
+
+  function openQuiz(set) {
+    setEditingSet(null);
+    setSelectedSet(null);
+    setStudyingSet(null);
+    setQuizzingSet(set);
+    setProfileUsername(null);
+    setNotice("");
+    getStudySet(set.set_id).then((details) => setQuizzingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
+  }
+
+  function addPoints(points) {
+    setCurrentUserData((current) => ({ ...current, points: (current.points || 0) + points }));
   }
 
   function openSetEditor(set = null) {
@@ -343,7 +361,7 @@ export default function App() {
             <button className="avatar small" title="Open your profile" onClick={() => openProfile(currentUser)}>S</button>
           </div>
         </header>
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !editingSet && <section className="welcome-row">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !quizzingSet && !editingSet && <section className="welcome-row">
           <div>
             <div className="eyebrow">
               <Sparkles size={14}/> YOUR NEXT STUDY SESSION
@@ -358,7 +376,7 @@ export default function App() {
           </div>
         </section>}
 
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !editingSet && <section className="stats-grid">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !quizzingSet && !editingSet && <section className="stats-grid">
           <div className="stat-card stat-yellow">
             <div className="stat-icon"><BookOpen size={18}/></div>
             <div>
@@ -386,6 +404,15 @@ export default function App() {
             }}
             onSave={saveSet}
           />
+        ) : quizzingSet ? (
+          <QuizPage
+            set={quizzingSet}
+            onBack={() => {
+              setQuizzingSet(null);
+              setSelectedSet(quizzingSet);
+            }}
+            onPointsEarned={addPoints}
+          />
         ) : studyingSet ? (
           <StudyPage
             set={studyingSet}
@@ -403,6 +430,7 @@ export default function App() {
             onNotice={setNotice}
             onEdit={() => openSetEditor(selectedSet)}
             onStudy={() => openStudy(selectedSet)}
+            onQuiz={() => openQuiz(selectedSet)}
           />
         ) : profileUsername ? (
           <ProfilePage

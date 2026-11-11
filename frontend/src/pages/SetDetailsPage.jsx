@@ -6,6 +6,7 @@ export default function SetDetailsPage({
   onBack,
   onOpenProfile,
   onStudy,
+  onQuiz,
   onEdit,
 }) {
   const cards = set.cards || set.flashcards || [];
@@ -39,6 +40,10 @@ export default function SetDetailsPage({
           >
             <Play size={16} />
             Start studying
+          </button>
+          <button className="secondary-action" onClick={onQuiz}>
+            <Star size={15} />
+            Quiz yourself
           </button>
           {isOwner && (
             <button className="secondary-action" onClick={onEdit}>
