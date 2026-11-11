@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from .db import database_configured, get_connection
 
@@ -85,9 +86,19 @@ DEMO_USERS = [
 ]
 
 
+class FriendRequestPayload(BaseModel):
+    sender: str
+    receiver: str
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "database_configured": database_configured()}
+
+
+@app.get("/api/users/search")
+def search_users_endpoint(username: str, query: str = ""):
+    return search_users(username, query)
 
 
 @app.get("/api/users/{username}")
@@ -123,6 +134,93 @@ def get_user(username: str):
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not load user.") from exc
+
+
+def search_users(username: str, query: str = ""):
+    normalized_query = query.strip().lower()
+    if not normalized_query:
+        return {"users": [], "source": "demo" if not database_configured() else "database"}
+    if not database_configured():
+        users = [
+            user for user in DEMO_USERS
+            if user["username"].lower() != username.lower()
+            and normalized_query in f'{user["username"]} {user["email"]}'.lower()
+        ]
+        return {"users": [{**user, "status": "none"} for user in users], "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM users WHERE username = %s", (username,))
+            current_user = cursor.fetchone()
+            if not current_user:
+                raise HTTPException(status_code=404, detail="User not found.")
+            cursor.execute(
+                """
+                SELECT u.username, u.email, u.points,
+                       CASE
+                           WHEN f.user_id IS NOT NULL THEN 'friends'
+                           WHEN outgoing.status = 'pending' THEN 'requested'
+                           WHEN incoming.status = 'pending' THEN 'incoming'
+                           ELSE 'none'
+                       END AS status
+                FROM users u
+                LEFT JOIN friends f ON (f.user_id = %s AND f.friend_id = u.user_id)
+                                  OR (f.friend_id = %s AND f.user_id = u.user_id)
+                LEFT JOIN friendRequests outgoing ON outgoing.sender_id = %s
+                                                  AND outgoing.receiver_id = u.user_id
+                LEFT JOIN friendRequests incoming ON incoming.sender_id = u.user_id
+                                                  AND incoming.receiver_id = %s
+                WHERE u.user_id <> %s
+                  AND (LOWER(u.username) LIKE %s OR LOWER(u.email) LIKE %s)
+                ORDER BY u.username
+                LIMIT 25
+                """,
+                (current_user["user_id"], current_user["user_id"], current_user["user_id"], current_user["user_id"], current_user["user_id"], f"%{normalized_query}%", f"%{normalized_query}%"),
+            )
+            users = cursor.fetchall()
+            cursor.close()
+        return {"users": users, "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not search users.") from exc
+
+
+@app.post("/api/friend-requests")
+def create_friend_request(payload: FriendRequestPayload):
+    if payload.sender.lower() == payload.receiver.lower():
+        raise HTTPException(status_code=400, detail="You cannot add yourself.")
+    if not database_configured():
+        receiver = next((user for user in DEMO_USERS if user["username"].lower() == payload.receiver.lower()), None)
+        if not receiver:
+            raise HTTPException(status_code=404, detail="User not found.")
+        return {"status": "requested", "username": receiver["username"], "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id, username FROM users WHERE LOWER(username) IN (LOWER(%s), LOWER(%s))", (payload.sender, payload.receiver))
+            users = {user["username"].lower(): user for user in cursor.fetchall()}
+            sender = users.get(payload.sender.lower())
+            receiver = users.get(payload.receiver.lower())
+            if not sender or not receiver:
+                raise HTTPException(status_code=404, detail="User not found.")
+            cursor.execute(
+                "SELECT 1 FROM friends WHERE (user_id = %s AND friend_id = %s) OR (user_id = %s AND friend_id = %s)",
+                (sender["user_id"], receiver["user_id"], receiver["user_id"], sender["user_id"]),
+            )
+            if cursor.fetchone():
+                return {"status": "friends", "username": receiver["username"], "source": "database"}
+            cursor.execute(
+                "INSERT INTO friendRequests (sender_id, receiver_id, status) VALUES (%s, %s, 'pending') ON DUPLICATE KEY UPDATE status = 'pending'",
+                (sender["user_id"], receiver["user_id"]),
+            )
+            connection.commit()
+            cursor.close()
+        return {"status": "requested", "username": receiver["username"], "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not send friend request.") from exc
 
 
 @app.get("/api/sets")

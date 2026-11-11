@@ -24,6 +24,23 @@ export async function getFriends(username) {
   return response.json();
 }
 
+export async function searchUsers(username, query) {
+  const params = new URLSearchParams({ username, query });
+  const response = await fetch(`${API_BASE}/api/users/search?${params}`);
+  if (!response.ok) throw new Error("Could not search users");
+  return response.json();
+}
+
+export async function sendFriendRequest(sender, receiver) {
+  const response = await fetch(`${API_BASE}/api/friend-requests`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sender, receiver }),
+  });
+  if (!response.ok) throw new Error("Could not send friend request");
+  return response.json();
+}
+
 export async function getLeaderboard(username) {
   const response = await fetch(`${API_BASE}/api/leaderboard?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load leaderboard");

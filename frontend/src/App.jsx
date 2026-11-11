@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { getAchievements, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser } from "./api.js";
+import { getAchievements, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest } from "./api.js";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -275,6 +275,7 @@ export default function App() {
   function requestFriend(username) {
     const user = getProfileUser(username);
     setOutgoingRequests((current) => [...current.filter((item) => item.username !== username), user]);
+    sendFriendRequest(currentUser, username).catch(() => {});
   }
 
   function removeFriendRequest(username) {
@@ -421,6 +422,7 @@ export default function App() {
           />
         ) : activeTab === "Friends" ? (
           <FriendsPage
+            currentUser={currentUser}
             friends={friends}
             requests={requests}
             search={search}
@@ -430,6 +432,9 @@ export default function App() {
             notice={notice}
             setNotice={setNotice}
             onOpenProfile={openProfile}
+            onRequestFriend={requestFriend}
+            outgoingRequests={outgoingRequests}
+            onAcceptFriendRequest={acceptFriendRequest}
           />
         ) : activeTab === "Leaderboard" ? (
           <LeaderboardPage entries={leaderboard} friends={friends} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} />

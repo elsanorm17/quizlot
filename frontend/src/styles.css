@@ -619,6 +619,93 @@ button {
 .search-box input::placeholder {
   color: #b2a8ad;
 }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #332d3266;
+}
+.friend-search-modal {
+  width: min(100%, 560px);
+  height: min(560px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  padding: 25px;
+  border: 1px solid #f0e2df;
+  border-radius: 18px;
+  background: #fffaf7;
+  box-shadow: 0 22px 60px #332d3230;
+}
+.modal-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.modal-heading h2 {
+  margin: 8px 0 5px;
+  font-family: "Nunito", sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+}
+.modal-heading p { margin: 0; color: #938790; font-size: 12px; }
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #f8efec;
+  color: #95868d;
+}
+.modal-close:hover { background: #f5e2e8; color: #bd587c; }
+.modal-search-box { flex: none; width: 100%; margin-bottom: 14px; }
+.user-search-results { display: grid; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+.search-message { margin: 22px 0 10px; color: #a1969b; font-size: 12px; text-align: center; }
+.user-search-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #f0e6e3;
+  border-radius: 12px;
+  background: #fff;
+}
+.user-search-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.user-search-identity:hover strong { color: #bd587c; }
+.user-search-copy { min-width: 0; display: grid; gap: 3px; }
+.user-search-copy strong { overflow: hidden; color: #463c42; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.user-search-copy span { overflow: hidden; color: #a1969b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.search-action,
+.relationship-label {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff0f4;
+  color: #bd587c;
+  font-size: 10px;
+  font-weight: 800;
+}
+.search-action:hover { background: #f7dce5; }
+.relationship-label { background: #f6f0ee; color: #95868d; }
+.accept-btn-wide { background: #e7f5e8; color: #5da36d; }
+.accept-btn-wide:hover { background: #d7eedb; }
 .search-box kbd {
   font-size: 10px;
   border: 1px solid #eee6e5;
