@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { getAchievements, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest } from "./api.js";
+import { createChallenge, getAchievements, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest } from "./api.js";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -296,6 +296,10 @@ export default function App() {
     setFriends((current) => current.filter((item) => item.username !== username));
   }
 
+  function addChallenge(challenge) {
+    setLoadedChallenges((current) => [challenge, ...current]);
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -439,7 +443,17 @@ export default function App() {
         ) : activeTab === "Leaderboard" ? (
           <LeaderboardPage entries={leaderboard} friends={friends} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} />
         ) : activeTab === "Challenges" ? (
-          <ChallengesPage challenges={loadedChallenges} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} />
+          <ChallengesPage
+            currentUser={currentUser}
+            friends={friends}
+            sets={sets}
+            challenges={loadedChallenges}
+            notice={notice}
+            setNotice={setNotice}
+            onOpenProfile={openProfile}
+            onCreateChallenge={createChallenge}
+            onChallengeCreated={addChallenge}
+          />
         ) : (
           <StudySetsPage
             activeTab={activeTab}

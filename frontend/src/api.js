@@ -58,3 +58,13 @@ export async function getChallenges(username) {
   if (!response.ok) throw new Error("Could not load challenges");
   return response.json();
 }
+
+export async function createChallenge(creator, opponent, setId) {
+  const response = await fetch(`${API_BASE}/api/challenges`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ creator, opponent, set_id: setId }),
+  });
+  if (!response.ok) throw new Error("Could not create challenge");
+  return response.json();
+}

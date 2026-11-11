@@ -676,6 +676,29 @@ button {
   border-radius: 12px;
   background: #fff;
 }
+.challenge-choice {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+.challenge-choice:hover,
+.challenge-choice.selected { border-color: #e9a2bb; background: #fff5f7; }
+.set-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: #bd587c;
+}
+.set-choice-icon.peach { background: #ffe7d8; }
+.set-choice-icon.pink { background: #fce1eb; }
+.set-choice-icon.yellow { background: #fff0b8; }
+.set-choice-icon.orange { background: #ffe1c1; }
+.invite-back { align-self: flex-start; margin: -4px 0 12px; padding: 0; border: 0; background: transparent; color: #bd587c; font-size: 11px; font-weight: 800; }
+.invite-submit { width: 100%; margin-top: 14px; }
+.invite-submit:disabled { cursor: not-allowed; opacity: .5; }
 .user-search-identity {
   display: flex;
   align-items: center;

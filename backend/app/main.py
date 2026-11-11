@@ -91,6 +91,12 @@ class FriendRequestPayload(BaseModel):
     receiver: str
 
 
+class ChallengePayload(BaseModel):
+    creator: str
+    opponent: str
+    set_id: int
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "database_configured": database_configured()}
@@ -423,3 +429,70 @@ def list_challenges(username: str = "quizlot"):
         return {"challenges": challenges, "source": "database"}
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not load challenges.") from exc
+
+
+@app.post("/api/challenges")
+def create_challenge(payload: ChallengePayload):
+    if payload.creator.lower() == payload.opponent.lower():
+        raise HTTPException(status_code=400, detail="You cannot challenge yourself.")
+    if not database_configured():
+        opponent = next((user for user in DEMO_FRIENDS if user["username"].lower() == payload.opponent.lower()), None)
+        study_set = next((study_set for study_set in DEMO_SETS if study_set["set_id"] == payload.set_id), None)
+        if not opponent or not study_set:
+            raise HTTPException(status_code=404, detail="Friend or study set not found.")
+        challenge = {
+            "id": len(DEMO_CHALLENGES) + 1,
+            "status": "active",
+            "statusLabel": "Invite sent",
+            "category": study_set["title"].upper(),
+            "title": study_set["title"],
+            "description": f"Challenge sent to @{opponent['username']}",
+            "questions": study_set["question_count"],
+            "opponent": {"username": opponent["username"], "email": opponent["email"]},
+        }
+        DEMO_CHALLENGES.insert(0, challenge)
+        return {"challenge": challenge, "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id, username FROM users WHERE LOWER(username) IN (LOWER(%s), LOWER(%s))", (payload.creator, payload.opponent))
+            users = {user["username"].lower(): user for user in cursor.fetchall()}
+            creator = users.get(payload.creator.lower())
+            opponent = users.get(payload.opponent.lower())
+            if not creator or not opponent:
+                raise HTTPException(status_code=404, detail="Friend not found.")
+            cursor.execute(
+                """
+                SELECT fs.set_id, fs.title, COUNT(f.question_num) AS question_count
+                FROM flashcardSets fs
+                LEFT JOIN flashcards f ON f.set_id = fs.set_id
+                WHERE fs.set_id = %s
+                GROUP BY fs.set_id, fs.title
+                """,
+                (payload.set_id,),
+            )
+            study_set = cursor.fetchone()
+            if not study_set:
+                raise HTTPException(status_code=404, detail="Study set not found.")
+            cursor.execute(
+                "INSERT INTO challenges (creator_id, opponent_id, set_id) VALUES (%s, %s, %s)",
+                (creator["user_id"], opponent["user_id"], payload.set_id),
+            )
+            connection.commit()
+            challenge_id = cursor.lastrowid
+            cursor.close()
+        challenge = {
+            "id": challenge_id,
+            "status": "active",
+            "statusLabel": "Invite sent",
+            "category": study_set["title"].upper(),
+            "title": study_set["title"],
+            "description": f"Challenge sent to @{opponent['username']}",
+            "questions": study_set["question_count"],
+            "opponent": {"username": opponent["username"]},
+        }
+        return {"challenge": challenge, "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not create challenge.") from exc
