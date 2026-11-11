@@ -14,6 +14,7 @@ export default function StudySetsPage({
   setNotice,
   onOpenProfile,
   onOpenSet,
+  onCreateSet,
 }) {
   const mySets = useMemo(() => sets.filter((set) => set.owner?.toLowerCase() === currentUser), [sets]);
   const visibleSets = useMemo(() => {
@@ -31,7 +32,7 @@ export default function StudySetsPage({
           <h2>{activeTab === "Discover" ? "Pick your next challenge" : activeTab}</h2>
           <p>{activeTab === "My study sets" ? `${mySets.length} set${mySets.length === 1 ? "" : "s"} created by you.` : "Choose a set, test what you know, and earn those points."}</p>
         </div>
-        <button className="create-btn" onClick={() => setNotice("Set creation is coming next. The database schema already supports user-owned flashcard sets.")}>
+        <button className="create-btn" onClick={onCreateSet}>
           <Plus size={17}/> Create a set
         </button>
       </div>

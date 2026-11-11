@@ -7,6 +7,7 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import StudySetsPage from "./pages/StudySetsPage.jsx";
 import SetDetailsPage from "./pages/SetDetailsPage.jsx";
 import ChallengesPage from "./pages/ChallengesPage.jsx";
+import SetEditorPage from "./pages/SetEditorPage.jsx";
 
 const starterSets = [
   {
@@ -156,6 +157,7 @@ export default function App() {
   const [profileUser, setProfileUser] = useState(null);
   const [profileUsername, setProfileUsername] = useState(null);
   const [selectedSet, setSelectedSet] = useState(null);
+  const [editingSet, setEditingSet] = useState(null);
 
   useEffect(() => {
     getUser(currentUser).then(setCurrentUserData).catch(() => {});
@@ -206,6 +208,7 @@ export default function App() {
     setActiveTab(tab);
     setProfileUsername(null);
     setSelectedSet(null);
+    setEditingSet(null);
     setSearch("");
     setNotice("");
     setFriendFilter("All friends");
@@ -221,10 +224,32 @@ export default function App() {
   }
 
   function openSet(set) {
+    setEditingSet(null);
     setSelectedSet(set);
     setProfileUsername(null);
     setNotice("");
     getStudySet(set.set_id).then((details) => setSelectedSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
+  }
+
+  function openSetEditor(set = null) {
+    setEditingSet(set || { owner: currentUser, title: "", description: "", tag: "Computer Science", color: "peach", cards: [{ question: "", answer: "", difficulty: "medium" }] });
+    setSelectedSet(null);
+    setProfileUsername(null);
+    setNotice("");
+  }
+
+  function saveSet(setDraft) {
+    const savedSet = {
+      ...setDraft,
+      set_id: setDraft.set_id || Math.max(0, ...sets.map((set) => set.set_id)) + 1,
+      owner: currentUser,
+      question_count: setDraft.cards.length,
+    };
+    setSets((current) => current.some((set) => set.set_id === savedSet.set_id)
+      ? current.map((set) => set.set_id === savedSet.set_id ? savedSet : set)
+      : [savedSet, ...current]);
+    setEditingSet(null);
+    setSelectedSet(savedSet);
   }
 
   function getProfileUser(username) {
@@ -300,7 +325,7 @@ export default function App() {
             <button className="avatar small" title="Open your profile" onClick={() => openProfile(currentUser)}>S</button>
           </div>
         </header>
-        {activeTab === "Discover" && !profileUsername && !selectedSet && <section className="welcome-row">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !editingSet && <section className="welcome-row">
           <div>
             <div className="eyebrow">
               <Sparkles size={14}/> YOUR NEXT STUDY SESSION
@@ -315,7 +340,7 @@ export default function App() {
           </div>
         </section>}
 
-        {activeTab === "Discover" && !profileUsername && !selectedSet && <section className="stats-grid">
+        {activeTab === "Discover" && !profileUsername && !selectedSet && !editingSet && <section className="stats-grid">
           <div className="stat-card stat-yellow">
             <div className="stat-icon"><BookOpen size={18}/></div>
             <div>
@@ -334,13 +359,23 @@ export default function App() {
           </div>
         </section>}
 
-        {selectedSet ? (
+        {editingSet ? (
+          <SetEditorPage
+            set={editingSet}
+            onCancel={() => {
+              setEditingSet(null);
+              if (editingSet.set_id) setSelectedSet(editingSet);
+            }}
+            onSave={saveSet}
+          />
+        ) : selectedSet ? (
           <SetDetailsPage
             set={selectedSet}
             currentUser={currentUser}
             onBack={() => setSelectedSet(null)}
             onOpenProfile={openProfile}
             onNotice={setNotice}
+            onEdit={() => openSetEditor(selectedSet)}
           />
         ) : profileUsername ? (
           <ProfilePage
@@ -387,6 +422,7 @@ export default function App() {
             setNotice={setNotice}
             onOpenProfile={openProfile}
             onOpenSet={openSet}
+            onCreateSet={() => openSetEditor()}
           />
         )}
         <footer><span>✿ Made for curious minds.</span><span className="api-status"><i className={apiStatus === "connected" ? "online" : ""}></i>{apiStatus === "connected" ? "API connected" : apiStatus === "demo" ? "Demo content · start the API to connect" : "Connecting to API…"}</span></footer>

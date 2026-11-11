@@ -6,6 +6,7 @@ export default function SetDetailsPage({
   onBack,
   onOpenProfile,
   onNotice,
+  onEdit,
 }) {
   const cards = set.cards || set.flashcards || [];
   const isOwner = set.owner?.toLowerCase() === currentUser.toLowerCase();
@@ -40,7 +41,7 @@ export default function SetDetailsPage({
             Start studying
           </button>
           {isOwner && (
-            <button className="secondary-action" onClick={() => onNotice("Set editing is coming next.")}>
+            <button className="secondary-action" onClick={onEdit}>
               <Edit3 size={15} />
               Edit set
             </button>
