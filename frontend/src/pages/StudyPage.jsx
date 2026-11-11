@@ -45,8 +45,8 @@ export default function StudyPage({ set, onBack }) {
           <h2>{set.title}</h2>
           <p>One card at a time. Take a moment, then reveal what you know.</p>
         </div>
-        <div className="study-progress"><b>{cardIndex + 1}</b> / {cards.length}</div>
       </div>
+      <div className="study-progress"><b>{cardIndex + 1}</b> / {cards.length}</div>
       {finished ? (
         <>
           <div className="study-complete">

@@ -836,10 +836,10 @@ button {
 .difficulty.hard { color: #ae6675; background: #ffe8ec; }
 .study-page { width: 100%; padding-top: 30px; text-align: left; }
 .study-page .back-link, .study-heading { justify-content: flex-start; text-align: left; }
-.study-heading { position: relative; display: flex; align-items: flex-start; gap: 20px; margin: 25px 0 24px; }
+.study-heading { display: flex; align-items: flex-start; gap: 20px; margin: 25px 0 8px; }
 .study-heading h2 { margin: 7px 0 5px; color: #463c42; font-family: "Nunito", sans-serif; font-size: 29px; font-weight: 900; }
 .study-heading p { margin: 0; color: #998d94; font-size: 13px; }
-.study-progress { position: absolute; top: 0; left: 50%; color: #a69aa0; font-size: 12px; transform: translateX(-50%); }
+.study-progress { width: min(100%, 860px); margin: 0 auto 24px; color: #a69aa0; font-size: 12px; text-align: center; }
 .study-progress b { color: #bd587c; font-size: 20px; font-family: "Nunito", sans-serif; }
 .study-card { display: block; width: min(100%, 860px); height: 390px; margin: 0 auto; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--ink); text-align: center; perspective: 1200px; }
 .study-card:focus-visible { outline: 3px solid #ed9bb7; outline-offset: 4px; }
