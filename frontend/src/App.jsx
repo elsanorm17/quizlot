@@ -445,6 +445,7 @@ export default function App() {
             setNotice={setNotice}
             onOpenProfile={openProfile}
             onOpenSet={openSet}
+            onStudy={openStudy}
             onCreateSet={() => openSetEditor()}
           />
         )}
