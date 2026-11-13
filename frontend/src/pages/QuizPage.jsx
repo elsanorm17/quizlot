@@ -102,7 +102,7 @@ export default function QuizPage({ set, onBack, onPointsEarned }) {
         <div>
           <div className="eyebrow">QUIZ MODE</div>
           <h2>{set.title}</h2>
-          <p>Answer from memory, then decide how close you were.</p>
+          <p>Put your knowledge to the test.</p>
         </div>
         <div className="quiz-score"><span>✦</span> {score} pts this round</div>
       </div>
