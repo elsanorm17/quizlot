@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Award, ArrowLeft, BookOpen, Check, ChevronRight, Swords, Star, Trophy, UserPlus, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Award, ArrowLeft, BookOpen, Check, ChevronRight, MoreHorizontal, Swords, Star, Trophy, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { FriendAvatar } from "../components/PagePrimitives.jsx";
 
 const currentUser = "quizlot";
@@ -14,6 +14,27 @@ const achievementTypes = [
 
 export default function ProfilePage({ username, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend }) {
   const [profileView, setProfileView] = useState("sets");
+  const [friendMenuOpen, setFriendMenuOpen] = useState(false);
+  const friendMenuRef = useRef(null);
+  useEffect(() => setFriendMenuOpen(false), [username]);
+  useEffect(() => {
+    if (!friendMenuOpen) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!friendMenuRef.current?.contains(event.target)) setFriendMenuOpen(false);
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setFriendMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [friendMenuOpen]);
   const friend = friends.find((item) => item.username === username);
   const incomingRequest = requests.find((item) => item.username === username);
   const outgoingRequest = outgoingRequests.find((item) => item.username === username);
@@ -53,15 +74,33 @@ export default function ProfilePage({ username, user, friends, requests, leaderb
         <div><Trophy size={18} /><strong>{points}</strong><span>points</span></div>
         <div><BookOpen size={18} /><strong>{createdSets.length}</strong><span>study sets</span></div>
         <div><Trophy size={18} /><strong>{standing >= 0 ? `#${standing + 1}` : "—"}</strong><span>leaderboard rank</span></div>
-        {!isCurrentUser && <div className={`relationship-stat relationship-${relationship}`}><Users size={18} /><strong>{relationship === "friend" ? "Friends" : relationship === "incoming" ? "Incoming" : relationship === "outgoing" ? "Pending" : "Not friends"}</strong><span>connection</span></div>}
+        {!isCurrentUser && <div className={`relationship-stat relationship-${relationship}`}>
+          <Users size={18} />
+          <strong>{relationship === "friend" ? "Friends" : relationship === "incoming" ? "Incoming" : relationship === "outgoing" ? "Pending" : "Not friends"}</strong>
+          <span>connection</span>
+          <div className="profile-friend-menu" ref={friendMenuRef}>
+            <button
+              className="profile-friend-menu-trigger"
+              type="button"
+              aria-label="Friend options"
+              aria-haspopup="menu"
+              aria-expanded={friendMenuOpen}
+              onClick={() => setFriendMenuOpen((open) => !open)}
+            >
+              <MoreHorizontal size={20} />
+            </button>
+            {friendMenuOpen && <div className="profile-friend-menu-list" role="menu">
+              {relationship === "friend" && <button type="button" role="menuitem" onClick={() => { onRemoveFriend(username); setFriendMenuOpen(false); }}><UserMinus size={15} /> Unadd friend</button>}
+              {relationship === "outgoing" && <button type="button" role="menuitem" onClick={() => { onRemoveFriendRequest(username); setFriendMenuOpen(false); }}><X size={15} /> Cancel request</button>}
+              {relationship === "incoming" && <>
+                <button type="button" role="menuitem" onClick={() => { onAcceptFriendRequest(username); setFriendMenuOpen(false); }}><Check size={15} /> Accept request</button>
+                <button type="button" role="menuitem" onClick={() => { onDeclineFriendRequest(username); setFriendMenuOpen(false); }}><X size={15} /> Deny request</button>
+              </>}
+              {relationship === "none" && <button type="button" role="menuitem" onClick={() => { onRequestFriend(username); setFriendMenuOpen(false); }}><UserPlus size={15} /> Request to be friends</button>}
+            </div>}
+          </div>
+        </div>}
       </div>
-
-      {!isCurrentUser && <div className={`profile-relationship relationship-${relationship}`}>
-        {relationship === "friend" && <><Check size={17} /><span>You are friends</span><button className="relationship-btn muted" onClick={() => onRemoveFriend(username)}><X size={15} /> Remove friend</button></>}
-        {relationship === "outgoing" && <><Check size={17} /><span>Friend request sent</span><button className="relationship-btn muted" onClick={() => onRemoveFriendRequest(username)}><X size={15} /> Remove request</button></>}
-        {relationship === "incoming" && <><UserPlus size={17} /><span>They requested to be friends</span><button className="relationship-btn accept" onClick={() => onAcceptFriendRequest(username)}><Check size={15} /> Accept</button><button className="relationship-btn reject" onClick={() => onDeclineFriendRequest(username)}><X size={15} /> Reject</button></>}
-        {relationship === "none" && <><Users size={17} /><span>Not friends yet</span><button className="relationship-btn primary" onClick={() => onRequestFriend(username)}><UserPlus size={15} /> Request to be friends</button></>}
-      </div>}
 
       <div className="profile-sets">
         <div className="profile-view-tabs" role="tablist" aria-label="Profile content">
