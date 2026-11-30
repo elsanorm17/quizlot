@@ -55,15 +55,11 @@ export default function StudySetsPage({
             tabIndex="0"
           >
           <div className={`set-art ${set.color || fallbackColors[index % 4]}`}>
-            <span className="art-label">{set.tag || "STUDY SET"}</span>
+            <span className="art-label">{set.question_count || 0} QUESTIONS</span>
             <div className="art-illustration">{index % 4 === 0 ? "⌘" : index % 4 === 1 ? "✿" : index % 4 === 2 ? "✦" : "∑"}</div>
             <span className="art-spark">✧</span>
           </div>
           <div className="set-info">
-            <div className="set-meta">
-              <span><BookOpen size={14}/> {set.question_count || 0} questions</span>
-              <span className="set-difficulty"><Star size={13} fill="currentColor"/> Beginner</span>
-            </div>
             <h3>{set.title}</h3>
             <p>{set.description || "A study set ready for you to explore."}</p>
             <div className="set-footer">
