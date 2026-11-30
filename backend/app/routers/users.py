@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from ..db import database_configured, get_connection
-from ..demo_data import DEMO_USERS
+from ..demo_data import DEMO_QUIZ_ATTEMPTS, DEMO_SET_EXPLORATIONS, DEMO_USERS
 from ..schemas import FriendRequestPayload
 
 router = APIRouter(prefix="/api")
@@ -18,7 +18,14 @@ def get_user(username: str):
         user = next((item for item in DEMO_USERS if item["username"].lower() == username.lower()), None)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
-        return {**user, "source": "demo"}
+        attempts = [item for item in DEMO_QUIZ_ATTEMPTS if item["username"].lower() == username.lower()]
+        explored_set_count = len(DEMO_SET_EXPLORATIONS.get(username.lower(), set()))
+        return {
+            **user,
+            "attempted_set_count": len(attempts),
+            "explored_set_count": explored_set_count,
+            "source": "demo",
+        }
     try:
         with get_connection() as connection:
             cursor = connection.cursor(dictionary=True)
@@ -27,6 +34,7 @@ def get_user(username: str):
                 SELECT u.user_id, u.username, u.email, u.points,
                        (SELECT COUNT(*) FROM flashcardSets fs WHERE fs.user_id = u.user_id) AS created_set_count,
                        (SELECT COUNT(*) FROM quizAttempts qa WHERE qa.user_id = u.user_id) AS attempted_set_count,
+                       (SELECT COUNT(*) FROM setExplorations se WHERE se.user_id = u.user_id) AS explored_set_count,
                        (SELECT COUNT(*) FROM friends f WHERE f.user_id = u.user_id OR f.friend_id = u.user_id) AS friend_count,
                        (SELECT COUNT(*) FROM challenges c WHERE c.status = 'completed'
                            AND ((c.creator_id = u.user_id AND c.creator_score > c.opponent_score)

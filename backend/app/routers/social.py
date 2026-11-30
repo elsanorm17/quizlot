@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from ..db import database_configured, get_connection
-from ..demo_data import DEMO_ACHIEVEMENTS, DEMO_FRIENDS, DEMO_LEADERBOARD, DEMO_REQUESTS
+from ..demo_data import DEMO_ACHIEVEMENTS, DEMO_FRIENDS, DEMO_REQUESTS, DEMO_USERS
 
 router = APIRouter(prefix="/api")
 
@@ -51,7 +51,8 @@ def list_friends(username: str = "quizlot"):
 @router.get("/leaderboard")
 def list_leaderboard(username: str = "quizlot"):
     if not database_configured():
-        return {"entries": DEMO_LEADERBOARD, "source": "demo"}
+        entries = sorted(DEMO_USERS, key=lambda user: (-user["points"], user["username"].lower()))
+        return {"entries": [{"username": user["username"], "points": user["points"]} for user in entries], "source": "demo"}
     try:
         with get_connection() as connection:
             cursor = connection.cursor(dictionary=True)

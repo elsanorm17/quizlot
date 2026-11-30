@@ -52,6 +52,8 @@ Create a MySQL database and run `database/schema.sql` against it. For local deve
 
 Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `backend/.env`.
 
+For an existing database, run `database/set_explorations_migration.sql` once to add unique study-set tracking. It also backfills sets from existing quiz attempts.
+
 ## Next steps
 1. Add registration/login with password hashing and secure sessions or tokens. Never store plaintext passwords.
 2. Add authorization checks so users can only modify their own sets and attempts.

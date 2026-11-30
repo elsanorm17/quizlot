@@ -18,6 +18,26 @@ export async function getStudySet(setId) {
   return response.json();
 }
 
+export async function recordSetExploration(setId, username) {
+  const response = await fetch(`${API_BASE}/api/sets/${setId}/explore`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  if (!response.ok) throw new Error("Could not record study set");
+  return response.json();
+}
+
+export async function submitQuizAttempt(username, setId, answers) {
+  const response = await fetch(`${API_BASE}/api/quiz-attempts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, set_id: setId, answers }),
+  });
+  if (!response.ok) throw new Error("Could not save quiz results");
+  return response.json();
+}
+
 export async function getFriends(username) {
   const response = await fetch(`${API_BASE}/api/friends?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load friends");

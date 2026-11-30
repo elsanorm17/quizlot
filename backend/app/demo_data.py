@@ -80,6 +80,8 @@ DEMO_CHALLENGE_ATTEMPTS = {
         "samstudies": {1: False, 2: True, 3: True},
     },
 }
+DEMO_SET_EXPLORATIONS = {}
+DEMO_QUIZ_ATTEMPTS = []
 DEMO_LEADERBOARD = [
     {"username": "joe_cool", "points": 420},
     {"username": "charlieBrown", "points": 285},

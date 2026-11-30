@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import database_configured
-from .routers import challenges, sets, social, users
+from .routers import challenges, progress, sets, social, users
 
 app = FastAPI(title="Quizlot API", version="0.1.0")
 
@@ -25,3 +25,4 @@ app.include_router(users.router)
 app.include_router(sets.router)
 app.include_router(social.router)
 app.include_router(challenges.router)
+app.include_router(progress.router)

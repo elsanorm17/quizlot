@@ -68,6 +68,15 @@ CREATE TABLE IF NOT EXISTS quizAttempts (
     CONSTRAINT fk_attempts_set FOREIGN KEY (set_id) REFERENCES flashcardSets(set_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS setExplorations (
+    user_id BIGINT UNSIGNED NOT NULL,
+    set_id BIGINT UNSIGNED NOT NULL,
+    explored_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, set_id),
+    CONSTRAINT fk_set_explorations_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_set_explorations_set FOREIGN KEY (set_id) REFERENCES flashcardSets(set_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS questionResponses (
     attempt_num BIGINT UNSIGNED NOT NULL,
     set_id BIGINT UNSIGNED NOT NULL,

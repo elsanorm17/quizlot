@@ -37,13 +37,16 @@ function gradeAnswer(answer, expected) {
   return answerDistance(normalizedAnswer, normalizedExpected) <= allowedDistance ? "close" : "wrong";
 }
 
-export default function QuizPage({ set, onBack, onPointsEarned }) {
+export default function QuizPage({ set, onBack, onQuizComplete }) {
   const cards = set.cards || set.flashcards || [];
   const [cardIndex, setCardIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [answers, setAnswers] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const card = cards[cardIndex];
   const cardPoints = pointsByDifficulty[card?.difficulty || "medium"] || 2;
 
@@ -52,9 +55,12 @@ export default function QuizPage({ set, onBack, onPointsEarned }) {
     if (result) return;
     const grade = gradeAnswer(answer, card.answer);
     setResult(grade);
+    setAnswers((current) => [
+      ...current.filter((item) => item.question_num !== (card.question_num ?? cardIndex + 1)),
+      { question_num: card.question_num ?? cardIndex + 1, answer, accepted_close: false },
+    ]);
     if (grade === "correct") {
       setScore((current) => current + cardPoints);
-      onPointsEarned(cardPoints);
     }
   }
 
@@ -62,12 +68,18 @@ export default function QuizPage({ set, onBack, onPointsEarned }) {
     if (result !== "close") return;
     setResult("correct");
     setScore((current) => current + cardPoints);
-    onPointsEarned(cardPoints);
+    setAnswers((current) => current.map((item) => item.question_num === (card.question_num ?? cardIndex + 1)
+      ? { ...item, accepted_close: true }
+      : item));
   }
 
   function moveNext() {
     if (cardIndex === cards.length - 1) {
       setFinished(true);
+      setSaving(true);
+      onQuizComplete(set.set_id, answers)
+        .catch((error) => setSaveError(error.message || "Could not save quiz results."))
+        .finally(() => setSaving(false));
       return;
     }
     setCardIndex((current) => current + 1);
@@ -81,6 +93,9 @@ export default function QuizPage({ set, onBack, onPointsEarned }) {
     setResult(null);
     setScore(0);
     setFinished(false);
+    setAnswers([]);
+    setSaving(false);
+    setSaveError("");
   }
 
   if (!card) {
@@ -112,6 +127,9 @@ export default function QuizPage({ set, onBack, onPointsEarned }) {
           <div className="study-card-topline">QUIZ COMPLETE</div>
           <h3>You earned {score} point{score === 1 ? "" : "s"}.</h3>
           <p>Nice work. Run it back whenever you want another pass.</p>
+          {saving && <p role="status">Saving your score…</p>}
+          {!saving && !saveError && <p role="status">Your score has been added to your total.</p>}
+          {saveError && <p className="quiz-feedback wrong" role="alert">{saveError} Your displayed total may not include this quiz.</p>}
           <button className="primary-action" onClick={restart}><RotateCw size={16} /> Retry quiz</button>
         </div>
       ) : (

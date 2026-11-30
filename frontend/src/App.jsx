@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest, submitChallenge } from "./api.js";
+import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -248,6 +248,9 @@ export default function App() {
     setQuizzingSet(null);
     setProfileUsername(null);
     setNotice("");
+    recordSetExploration(set.set_id, currentUser)
+      .then(({ explored_set_count }) => setCurrentUserData((user) => ({ ...user, explored_set_count })))
+      .catch(() => {});
     getStudySet(set.set_id).then((details) => setStudyingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
   }
 
@@ -261,8 +264,25 @@ export default function App() {
     getStudySet(set.set_id).then((details) => setQuizzingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
   }
 
-  function addPoints(points) {
-    setCurrentUserData((current) => ({ ...current, points: (current.points || 0) + points }));
+  async function completeQuiz(setId, answers) {
+    const result = await submitQuizAttempt(currentUser, setId, answers);
+    setCurrentUserData((user) => ({
+      ...user,
+      points: result.total_points,
+      explored_set_count: result.explored_set_count,
+    }));
+    try {
+      const { entries } = await getLeaderboard(currentUser);
+      if (entries?.length) {
+        setLeaderboard(entries.map((entry, index) => ({
+          ...entry,
+          color: friendColors[index % friendColors.length],
+        })));
+      }
+    } catch {
+      // Keep the last known leaderboard if a refresh is temporarily unavailable.
+    }
+    return result;
   }
 
   function openSetEditor(set = null) {
@@ -442,7 +462,7 @@ export default function App() {
             <div className="stat-icon"><BookOpen size={18}/></div>
             <div>
               <span className="stat-label">Sets explored</span>
-              <div className="stat-number">8</div>
+              <div className="stat-number">{currentUserData.explored_set_count ?? 0}</div>
               <p>Curiosity looks good on you</p>
             </div>
           </div>
@@ -450,7 +470,7 @@ export default function App() {
             <div className="stat-icon"><Trophy size={18}/></div>
             <div>
               <span className="stat-label">Total points</span>
-              <div className="stat-number">120</div>
+              <div className="stat-number">{currentUserData.points ?? 0}</div>
               <p>Next level: 200 pts</p>
             </div>
           </div>
@@ -480,7 +500,7 @@ export default function App() {
               setQuizzingSet(null);
               setSelectedSet(quizzingSet);
             }}
-            onPointsEarned={addPoints}
+            onQuizComplete={completeQuiz}
           />
         ) : studyingSet ? (
           <StudyPage
