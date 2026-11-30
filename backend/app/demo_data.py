@@ -34,7 +34,52 @@ DEMO_REQUESTS = [
     {"username": "alexlearns", "email": "alex@example.com", "points": 155},
     {"username": "priyaprep", "email": "priya@example.com", "points": 230},
 ]
-DEMO_CHALLENGES = []
+DEMO_CHALLENGES = [
+    {
+        "id": 101,
+        "set_id": 2,
+        "creator": "mayamakes",
+        "status": "pending",
+        "category": "BIOLOGY: THE CELL",
+        "title": "Cell showdown",
+        "description": "An incoming demo invite. Accept it to try the challenge quiz.",
+        "questions": len(DEMO_CARDS[2]),
+        "opponent": {"username": "quizlot", "email": "quizlot@example.com"},
+    },
+    {
+        "id": 102,
+        "set_id": 1,
+        "creator": "quizlot",
+        "status": "accepted",
+        "category": "COMPUTER SCIENCE BASICS",
+        "title": "Code corner (demo match)",
+        "description": "Play the quiz; the demo opponent finishes automatically so you can see the comparison.",
+        "questions": len(DEMO_CARDS[1]),
+        "opponent": {"username": "jb_reads", "email": "jordan@example.com"},
+        "demo_opponent_answers": {
+            1: "Central Processing Unit",
+            2: "not a variable",
+            3: "The structure and content of a web page",
+        },
+    },
+    {
+        "id": 103,
+        "set_id": 3,
+        "creator": "quizlot",
+        "status": "completed",
+        "category": "WORLD GEOGRAPHY",
+        "title": "Around the world",
+        "description": "A completed demo match with per-question results.",
+        "questions": len(DEMO_CARDS[3]),
+        "opponent": {"username": "samstudies", "email": "sam@example.com"},
+    },
+]
+DEMO_CHALLENGE_ATTEMPTS = {
+    103: {
+        "quizlot": {1: True, 2: True, 3: False},
+        "samstudies": {1: False, 2: True, 3: True},
+    },
+}
 DEMO_LEADERBOARD = [
     {"username": "joe_cool", "points": 420},
     {"username": "charlieBrown", "points": 285},

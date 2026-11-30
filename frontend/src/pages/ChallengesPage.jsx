@@ -4,38 +4,28 @@ import { FriendAvatar, Notice } from "../components/PagePrimitives.jsx";
 
 const filters = ["All challenges", "Incoming", "Active", "Completed"];
 
-function ChallengeCard({ challenge, onOpenProfile, onAction }) {
+function ChallengeCard({ challenge, onOpenProfile, onAction, onAccept, onDecline, onStart, onViewResults, setColor }) {
   const isIncoming = challenge.status === "incoming";
   const isCompleted = challenge.status === "completed";
-  const opponent = isIncoming ? challenge.from : challenge.opponent;
-
-  function declineChallenge() {
-    onAction(`@${opponent.username}'s challenge was declined.`);
-  }
-
-  function acceptChallenge() {
-    onAction(`Challenge accepted. ${challenge.title} is ready when you are.`);
-  }
-
-  function viewResults() {
-    onAction(`Results for ${challenge.title} are already recorded.`);
-  }
-
-  function continueChallenge() {
-    onAction(`Quiz mode for ${challenge.title} is coming next.`);
-  }
+  const opponent = isIncoming ? (challenge.from || challenge.opponent) : challenge.opponent;
 
   return (
     <article
       className={`challenge-card ${isCompleted ? "challenge-completed" : ""}`}
     >
-      <div className="challenge-card-top">
-        <div className="challenge-icon">
-          <Swords size={19} />
+      <div className={`challenge-card-top challenge-header-${setColor}`}>
+        <div className="challenge-lead">
+          <div className="challenge-icon">
+            <Swords size={19} />
+          </div>
+          <button
+            className="challenge-opponent-name"
+            onClick={() => onOpenProfile(opponent.username)}
+            aria-label={`Open @${opponent.username}'s profile`}
+          >
+            @{opponent.username}
+          </button>
         </div>
-        <span className={`challenge-status status-${challenge.status}`}>
-          {challenge.statusLabel}
-        </span>
       </div>
 
       <div className="challenge-title-row">
@@ -43,39 +33,26 @@ function ChallengeCard({ challenge, onOpenProfile, onAction }) {
           <div className="eyebrow">{challenge.category}</div>
           <h3>{challenge.title}</h3>
         </div>
-        <span className="challenge-round">{challenge.questions} Qs</span>
       </div>
       <p className="challenge-description">{challenge.description}</p>
-      <div className="challenge-opponent">
-        <FriendAvatar username={opponent.username} color={opponent.color} />
-        <div>
-          <span>{isIncoming ? "Challenged by" : "Playing against"}</span>
-          <button
-            className="profile-link"
-            onClick={() => onOpenProfile(opponent.username)}
-          >
-            @{opponent.username}
-          </button>
-        </div>
-      </div>
 
       <div className="challenge-footer">
         {isIncoming ? (
           <>
-            <button className="challenge-secondary" onClick={declineChallenge}>
+            <button className="challenge-secondary" onClick={() => onDecline(challenge)}>
               Decline
             </button>
-            <button className="challenge-primary" onClick={acceptChallenge}>
+            <button className="challenge-primary" onClick={() => onAccept(challenge)}>
               Accept
             </button>
           </>
         ) : isCompleted ? (
-          <button className="challenge-primary" onClick={viewResults}>
+          <button className="challenge-primary" onClick={() => onViewResults(challenge)}>
             View results
           </button>
         ) : (
-          <button className="challenge-primary" onClick={continueChallenge}>
-            Continue challenge
+          <button className="challenge-primary" disabled={!challenge.accepted || challenge.my_completed} onClick={() => onStart(challenge)}>
+            {challenge.my_completed ? "Answers submitted" : challenge.accepted ? "Continue challenge" : "Waiting for friend"}
           </button>
         )}
       </div>
@@ -83,7 +60,7 @@ function ChallengeCard({ challenge, onOpenProfile, onAction }) {
   );
 }
 
-export default function ChallengesPage({ currentUser, friends, sets, challenges, notice, setNotice, onOpenProfile, onCreateChallenge, onChallengeCreated }) {
+export default function ChallengesPage({ currentUser, friends, sets, challenges, notice, setNotice, onOpenProfile, onCreateChallenge, onChallengeCreated, onAccept, onDecline, onStart, onViewResults }) {
   const [filter, setFilter] = useState("All challenges");
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const visibleChallenges = filterChallenges(challenges, filter);
@@ -150,6 +127,11 @@ export default function ChallengesPage({ currentUser, friends, sets, challenges,
             challenge={challenge}
             onOpenProfile={onOpenProfile}
             onAction={setNotice}
+            onAccept={onAccept}
+            onDecline={onDecline}
+            onStart={onStart}
+            onViewResults={onViewResults}
+            setColor={sets.find((studySet) => studySet.set_id === challenge.set_id)?.color || ["peach", "pink", "yellow", "orange"][(challenge.id + 1) % 4]}
           />
         ))}
       </div>
@@ -185,11 +167,7 @@ function ChallengeInviteModal({ currentUser, friends, sets, onClose, onCreateCha
         questions: selectedSet.question_count, opponent: selectedFriend,
       });
     } catch (error) {
-      onChallengeCreated({
-        id: Date.now(), status: "active", statusLabel: "Invite sent", category: selectedSet.title.toUpperCase(),
-        title: selectedSet.title, description: `Challenge sent to @${selectedFriend.username}`,
-        questions: selectedSet.question_count, opponent: selectedFriend,
-      });
+      onError(error.message || "Could not send challenge invite.");
     } finally {
       setIsSaving(false);
     }

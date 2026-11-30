@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { createChallenge, getAchievements, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest } from "./api.js";
+import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, sendFriendRequest, submitChallenge } from "./api.js";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -10,6 +10,7 @@ import ChallengesPage from "./pages/ChallengesPage.jsx";
 import SetEditorPage from "./pages/SetEditorPage.jsx";
 import StudyPage from "./pages/StudyPage.jsx";
 import QuizPage from "./pages/QuizPage.jsx";
+import ChallengePage from "./pages/ChallengePage.jsx";
 
 const starterSets = [
   {
@@ -151,7 +152,7 @@ export default function App() {
   const [friendFilter, setFriendFilter] = useState("All friends");
   const [friends, setFriends] = useState(starterFriends);
   const [requests, setRequests] = useState(starterRequests);
-  const [loadedChallenges, setLoadedChallenges] = useState(starterChallenges);
+  const [loadedChallenges, setLoadedChallenges] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [leaderboard, setLeaderboard] = useState(starterLeaderboard);
   const [achievements, setAchievements] = useState(starterAchievements);
@@ -161,11 +162,12 @@ export default function App() {
   const [selectedSet, setSelectedSet] = useState(null);
   const [studyingSet, setStudyingSet] = useState(null);
   const [quizzingSet, setQuizzingSet] = useState(null);
+  const [challengeSession, setChallengeSession] = useState(null);
   const [editingSet, setEditingSet] = useState(null);
 
   useEffect(() => {
     getUser(currentUser).then(setCurrentUserData).catch(() => {});
-    getChallenges(currentUser).then(({ challenges: loaded, source }) => setLoadedChallenges(source === "database" ? loaded : starterChallenges)).catch(() => setLoadedChallenges(starterChallenges));
+    getChallenges(currentUser).then(({ challenges: loaded }) => setLoadedChallenges(loaded || [])).catch(() => setLoadedChallenges([]));
   }, []);
 
   useEffect(() => {
@@ -214,6 +216,7 @@ export default function App() {
     setSelectedSet(null);
     setStudyingSet(null);
     setQuizzingSet(null);
+    setChallengeSession(null);
     setEditingSet(null);
     setSearch("");
     setNotice("");
@@ -318,6 +321,64 @@ export default function App() {
     setLoadedChallenges((current) => [challenge, ...current]);
   }
 
+  async function refreshChallenges() {
+    const { challenges: loaded } = await getChallenges(currentUser);
+    setLoadedChallenges(loaded || []);
+  }
+
+  async function openChallenge(challenge) {
+    try {
+      const session = await getChallenge(challenge.id, currentUser);
+      setChallengeSession({ ...session, challenge: { ...challenge, ...session.challenge } });
+      setSelectedSet(null);
+      setStudyingSet(null);
+      setQuizzingSet(null);
+      setEditingSet(null);
+      setProfileUsername(null);
+      setNotice("");
+    } catch (error) {
+      setNotice(error.message || "Could not open this challenge.");
+    }
+  }
+
+  async function acceptChallengeInvite(challenge) {
+    try {
+      const { challenge: accepted } = await acceptChallenge(challenge.id, currentUser);
+      await refreshChallenges();
+      await openChallenge({ ...challenge, ...accepted });
+    } catch (error) {
+      setNotice(error.message || "Could not accept challenge.");
+    }
+  }
+
+  async function declineChallengeInvite(challenge) {
+    try {
+      await declineChallenge(challenge.id, currentUser);
+      setLoadedChallenges((current) => current.filter((item) => item.id !== challenge.id));
+      await refreshChallenges();
+      setNotice("Challenge declined.");
+    } catch (error) {
+      setNotice(error.message || "Could not decline challenge.");
+    }
+  }
+
+  async function refreshChallengeSession() {
+    const challenge = challengeSession?.challenge;
+    if (!challenge) return null;
+    const latest = await getChallenge(challenge.id, currentUser);
+    setChallengeSession((current) => current ? { ...current, ...latest, challenge: { ...current.challenge, ...latest.challenge } } : current);
+    if (latest.results) getUser(currentUser).then(setCurrentUserData).catch(() => {});
+    return latest;
+  }
+
+  async function submitChallengeAnswers(answers) {
+    const result = await submitChallenge(challengeSession.challenge.id, currentUser, answers);
+    setChallengeSession((current) => current ? { ...current, ...result } : current);
+    if (result.results) getUser(currentUser).then(setCurrentUserData).catch(() => {});
+    await refreshChallenges();
+    return result;
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -395,7 +456,15 @@ export default function App() {
           </div>
         </section>}
 
-        {editingSet ? (
+        {challengeSession ? (
+          <ChallengePage
+            challenge={challengeSession.challenge}
+            session={challengeSession}
+            onBack={() => setChallengeSession(null)}
+            onSubmit={submitChallengeAnswers}
+            onRefresh={refreshChallengeSession}
+          />
+        ) : editingSet ? (
           <SetEditorPage
             set={editingSet}
             onCancel={() => {
@@ -481,6 +550,10 @@ export default function App() {
             onOpenProfile={openProfile}
             onCreateChallenge={createChallenge}
             onChallengeCreated={addChallenge}
+            onAccept={acceptChallengeInvite}
+            onDecline={declineChallengeInvite}
+            onStart={openChallenge}
+            onViewResults={openChallenge}
           />
         ) : (
           <StudySetsPage

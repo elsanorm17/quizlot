@@ -68,3 +68,39 @@ export async function createChallenge(creator, opponent, setId) {
   if (!response.ok) throw new Error("Could not create challenge");
   return response.json();
 }
+
+export async function acceptChallenge(challengeId, username) {
+  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/accept`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  if (!response.ok) throw new Error("Could not accept challenge");
+  return response.json();
+}
+
+export async function declineChallenge(challengeId, username) {
+  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/decline`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  if (!response.ok) throw new Error("Could not decline challenge");
+  return response.json();
+}
+
+export async function getChallenge(challengeId, username) {
+  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}?username=${encodeURIComponent(username)}`);
+  if (!response.ok) throw new Error("Could not load challenge");
+  return response.json();
+}
+
+export async function submitChallenge(challengeId, username, answers) {
+  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, answers }),
+  });
+  if (!response.ok) throw new Error("Could not submit challenge answers");
+  return response.json();
+}
