@@ -1,25 +1,61 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
+function apiFetch(url, options = {}) {
+  return fetch(url, { ...options, credentials: "include" });
+}
+
+async function authRequest(path, payload) {
+  const response = await apiFetch(`${API_BASE}/api/auth${path}`, payload
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+    : {});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Authentication request failed.");
+  return data.user;
+}
+
+export function getCurrentUser() {
+  return authRequest("/me");
+}
+
+export async function getAuthMode() {
+  const response = await apiFetch(`${API_BASE}/api/auth/mode`);
+  if (!response.ok) throw new Error("Could not load sign-in options.");
+  return response.json();
+}
+
+export function logIn(identifier, password) {
+  return authRequest("/login", { identifier, password });
+}
+
+export function registerAccount(username, email, password) {
+  return authRequest("/register", { username, email, password });
+}
+
+export async function logOut() {
+  const response = await apiFetch(`${API_BASE}/api/auth/logout`, { method: "POST" });
+  if (!response.ok) throw new Error("Could not log out.");
+}
+
 export async function getUser(username) {
-  const response = await fetch(`${API_BASE}/api/users/${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/users/${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load user");
   return response.json();
 }
 
 export async function getStudySets() {
-  const response = await fetch(`${API_BASE}/api/sets`);
+  const response = await apiFetch(`${API_BASE}/api/sets`);
   if (!response.ok) throw new Error("Could not load study sets");
   return response.json();
 }
 
 export async function getStudySet(setId) {
-  const response = await fetch(`${API_BASE}/api/sets/${setId}`);
+  const response = await apiFetch(`${API_BASE}/api/sets/${setId}`);
   if (!response.ok) throw new Error("Could not load study set");
   return response.json();
 }
 
 export async function recordSetExploration(setId, username) {
-  const response = await fetch(`${API_BASE}/api/sets/${setId}/explore`, {
+  const response = await apiFetch(`${API_BASE}/api/sets/${setId}/explore`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username }),
@@ -29,7 +65,7 @@ export async function recordSetExploration(setId, username) {
 }
 
 export async function submitQuizAttempt(username, setId, answers) {
-  const response = await fetch(`${API_BASE}/api/quiz-attempts`, {
+  const response = await apiFetch(`${API_BASE}/api/quiz-attempts`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, set_id: setId, answers }),
@@ -39,20 +75,20 @@ export async function submitQuizAttempt(username, setId, answers) {
 }
 
 export async function getFriends(username) {
-  const response = await fetch(`${API_BASE}/api/friends?username=${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/friends?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load friends");
   return response.json();
 }
 
 export async function searchUsers(username, query) {
   const params = new URLSearchParams({ username, query });
-  const response = await fetch(`${API_BASE}/api/users/search?${params}`);
+  const response = await apiFetch(`${API_BASE}/api/users/search?${params}`);
   if (!response.ok) throw new Error("Could not search users");
   return response.json();
 }
 
 export async function sendFriendRequest(sender, receiver) {
-  const response = await fetch(`${API_BASE}/api/friend-requests`, {
+  const response = await apiFetch(`${API_BASE}/api/friend-requests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sender, receiver }),
@@ -62,25 +98,25 @@ export async function sendFriendRequest(sender, receiver) {
 }
 
 export async function getLeaderboard(username) {
-  const response = await fetch(`${API_BASE}/api/leaderboard?username=${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/leaderboard?username=${encodeURIComponent(username || "")}`);
   if (!response.ok) throw new Error("Could not load leaderboard");
   return response.json();
 }
 
 export async function getAchievements(username) {
-  const response = await fetch(`${API_BASE}/api/achievements?username=${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/achievements?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load achievements");
   return response.json();
 }
 
 export async function getChallenges(username) {
-  const response = await fetch(`${API_BASE}/api/challenges?username=${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/challenges?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load challenges");
   return response.json();
 }
 
 export async function createChallenge(creator, opponent, setId) {
-  const response = await fetch(`${API_BASE}/api/challenges`, {
+  const response = await apiFetch(`${API_BASE}/api/challenges`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ creator, opponent, set_id: setId }),
@@ -90,7 +126,7 @@ export async function createChallenge(creator, opponent, setId) {
 }
 
 export async function acceptChallenge(challengeId, username) {
-  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/accept`, {
+  const response = await apiFetch(`${API_BASE}/api/challenges/${challengeId}/accept`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username }),
@@ -100,7 +136,7 @@ export async function acceptChallenge(challengeId, username) {
 }
 
 export async function declineChallenge(challengeId, username) {
-  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/decline`, {
+  const response = await apiFetch(`${API_BASE}/api/challenges/${challengeId}/decline`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username }),
@@ -110,13 +146,13 @@ export async function declineChallenge(challengeId, username) {
 }
 
 export async function getChallenge(challengeId, username) {
-  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}?username=${encodeURIComponent(username)}`);
+  const response = await apiFetch(`${API_BASE}/api/challenges/${challengeId}?username=${encodeURIComponent(username)}`);
   if (!response.ok) throw new Error("Could not load challenge");
   return response.json();
 }
 
 export async function submitChallenge(challengeId, username, answers) {
-  const response = await fetch(`${API_BASE}/api/challenges/${challengeId}/submit`, {
+  const response = await apiFetch(`${API_BASE}/api/challenges/${challengeId}/submit`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, answers }),

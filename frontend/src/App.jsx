@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { BookOpen, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, LockKeyhole, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
+import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getCurrentUser, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, logOut, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
+import AuthDialog from "./components/AuthDialog.jsx";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -59,16 +60,6 @@ const starterSets = [
       { question_num: 3, question: "What does standard deviation measure?", answer: "How spread out values are from the mean", difficulty: "medium" },
     ],
   },
-];
-const currentUser = "quizlot";
-const starterFriends = [
-  { username: "joe_cool", email: "snoopy@peanuts.com", points: 420, color: "pink" },
-  { username: "charlieBrown", email: "chuck@yahoo.mail", points: 285, color: "yellow" },
-  { username: "woodstock", email: "lil.birdy@gmail.com", points: 190, color: "peach" },
-];
-const starterRequests = [
-  { username: "shaq", email: "shaquilleoneal@gmail.com", points: 155, color: "orange" },
-  { username: "aaron", email: "aaron.carter@gmail.com", points: 230, color: "pink" },
 ];
 const starterChallenges = [
   {
@@ -144,19 +135,24 @@ const setTags = ["Computer Science", "Biology", "Geography", "Math"];
 const setColors = ["peach", "pink", "yellow", "orange"];
 
 export default function App() {
+  const [currentUserData, setCurrentUserData] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authDialog, setAuthDialog] = useState(null);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+  const currentUser = currentUserData?.username || null;
   const [sets, setSets] = useState(starterSets);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Discover");
   const [notice, setNotice] = useState("");
   const [apiStatus, setApiStatus] = useState("connecting");
   const [friendFilter, setFriendFilter] = useState("All friends");
-  const [friends, setFriends] = useState(starterFriends);
-  const [requests, setRequests] = useState(starterRequests);
+  const [friends, setFriends] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [loadedChallenges, setLoadedChallenges] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [leaderboard, setLeaderboard] = useState(starterLeaderboard);
   const [achievements, setAchievements] = useState(starterAchievements);
-  const [currentUserData, setCurrentUserData] = useState({ username: currentUser, points: 120 });
   const [profileUser, setProfileUser] = useState(null);
   const [profileUsername, setProfileUsername] = useState(null);
   const [selectedSet, setSelectedSet] = useState(null);
@@ -166,9 +162,57 @@ export default function App() {
   const [editingSet, setEditingSet] = useState(null);
 
   useEffect(() => {
+    getCurrentUser()
+      .then(setCurrentUserData)
+      .catch(() => setCurrentUserData(null))
+      .finally(() => setAuthLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+
+    function closeProfileMenu(event) {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false);
+    }
+
+    function closeProfileMenuOnEscape(event) {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", closeProfileMenu);
+    document.addEventListener("keydown", closeProfileMenuOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeProfileMenu);
+      document.removeEventListener("keydown", closeProfileMenuOnEscape);
+    };
+  }, [profileMenuOpen]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setLoadedChallenges([]);
+      return;
+    }
     getUser(currentUser).then(setCurrentUserData).catch(() => {});
     getChallenges(currentUser).then(({ challenges: loaded }) => setLoadedChallenges(loaded || [])).catch(() => setLoadedChallenges([]));
-  }, []);
+  }, [currentUser]);
+
+  function requireLogin(mode = "login") {
+    setAuthDialog(mode);
+  }
+
+  async function handleLogout() {
+    try {
+      await logOut();
+    } catch {
+      // Clear the local session even if the API is temporarily unavailable.
+    } finally {
+      setCurrentUserData(null);
+      setProfileUsername(null);
+      setChallengeSession(null);
+      setEditingSet(null);
+      selectTab("Discover");
+    }
+  }
 
   useEffect(() => {
     getStudySets()
@@ -186,16 +230,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!currentUser) {
+      setFriends([]);
+      setRequests([]);
+      return;
+    }
     getFriends(currentUser)
       .then(({ friends: loadedFriends, requests: loadedRequests }) => {
         setFriends(loadedFriends.map((friend, i) => ({ ...friend, color: friendColors[i % friendColors.length] })));
         setRequests(loadedRequests.map((request, i) => ({ ...request, color: friendColors[(i + 1) % friendColors.length] })));
       })
       .catch(() => {
-        setFriends(starterFriends);
-        setRequests(starterRequests);
+        setFriends([]);
+        setRequests([]);
       });
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     getLeaderboard(currentUser)
@@ -208,7 +257,7 @@ export default function App() {
         }
       })
       .catch(() => setLeaderboard(starterLeaderboard));
-  }, []);
+  }, [currentUser]);
 
   function selectTab(tab) {
     setActiveTab(tab);
@@ -225,6 +274,7 @@ export default function App() {
   }
 
   function openProfile(username) {
+    if (!username) return;
     setProfileUsername(username);
     setSelectedSet(null);
     setNotice("");
@@ -248,9 +298,11 @@ export default function App() {
     setQuizzingSet(null);
     setProfileUsername(null);
     setNotice("");
-    recordSetExploration(set.set_id, currentUser)
-      .then(({ explored_set_count }) => setCurrentUserData((user) => ({ ...user, explored_set_count })))
-      .catch(() => {});
+    if (currentUser) {
+      recordSetExploration(set.set_id, currentUser)
+        .then(({ explored_set_count }) => setCurrentUserData((user) => ({ ...user, explored_set_count })))
+        .catch(() => {});
+    }
     getStudySet(set.set_id).then((details) => setStudyingSet((current) => current?.set_id === set.set_id ? { ...current, ...details } : current)).catch(() => {});
   }
 
@@ -286,6 +338,10 @@ export default function App() {
   }
 
   function openSetEditor(set = null) {
+    if (!currentUser) {
+      requireLogin("register");
+      return;
+    }
     setEditingSet(set || { owner: currentUser, title: "", description: "", tag: "Computer Science", color: "peach", cards: [{ question: "", answer: "", difficulty: "medium" }] });
     setSelectedSet(null);
     setProfileUsername(null);
@@ -314,6 +370,10 @@ export default function App() {
   }
 
   function requestFriend(username) {
+    if (!currentUser) {
+      requireLogin();
+      return;
+    }
     const user = getProfileUser(username);
     setOutgoingRequests((current) => [...current.filter((item) => item.username !== username), user]);
     sendFriendRequest(currentUser, username).catch(() => {});
@@ -342,6 +402,7 @@ export default function App() {
   }
 
   async function refreshChallenges() {
+    if (!currentUser) return;
     const { challenges: loaded } = await getChallenges(currentUser);
     setLoadedChallenges(loaded || []);
   }
@@ -399,6 +460,12 @@ export default function App() {
     return result;
   }
 
+  const currentUserAvatarColor = currentUser
+    ? friends.find((friend) => friend.username === currentUser)?.color
+      ?? leaderboard.find((entry) => entry.username === currentUser)?.color
+      ?? friendColors[currentUser.length % friendColors.length]
+    : friendColors[0];
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -420,12 +487,36 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="profile">
-            <div className="avatar">S</div>
-            <div className="profile-text">
-              <strong>Study pal</strong>
-              <span>Level 1 learner</span>
+            <button
+              className="profile-trigger"
+              type="button"
+              title={currentUser ? "View your profile" : "Sign in to Quizlot"}
+              aria-label={currentUser ? `View ${currentUser}'s profile` : "Sign in to Quizlot"}
+              onClick={() => {
+                setProfileMenuOpen(false);
+                if (currentUser) openProfile(currentUser);
+                else requireLogin("login");
+              }}
+            >
+              {currentUser
+                ? <div className={`friend-avatar user-avatar-sidebar ${currentUserAvatarColor}`} aria-hidden="true">{currentUser.slice(0, 2).toUpperCase()}</div>
+                : <div className="avatar user-avatar-sidebar" aria-hidden="true"><Users size={16} /></div>}
+              <div className="profile-text">
+                <strong>{currentUser || "Guest"}</strong>
+              </div>
+            </button>
+            <div className="profile-options" ref={profileMenuRef}>
+              <button className="profile-options-trigger" type="button" title="Account options" aria-label="Account options" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>···</button>
+              {profileMenuOpen && <div className="profile-dropdown" role="menu">
+                {currentUser ? <>
+                  <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); openProfile(currentUser); }}>View profile</button>
+                  <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); handleLogout(); }}>Log out</button>
+                </> : <>
+                  <button type="button" role="menuitem" disabled={authLoading} onClick={() => { setProfileMenuOpen(false); requireLogin("login"); }}>{authLoading ? "Loading…" : "Log in"}</button>
+                  <button type="button" role="menuitem" disabled={authLoading} onClick={() => { setProfileMenuOpen(false); requireLogin("register"); }}>Create account</button>
+                </>}
+              </div>}
             </div>
-            <span className="profile-menu">···</span>
           </div>
         </div>
       </aside>
@@ -436,10 +527,13 @@ export default function App() {
             Your space <span>/</span> <b>{profileUsername ? `@${profileUsername}` : studyingSet ? studyingSet.title : selectedSet ? selectedSet.title : activeTab}</b>
           </div>
           <div className="top-actions">
-            <div className="points">
-              <span>✦</span> {currentUserData.points} pts
-            </div>
-            <button className="avatar small" title="Open your profile" onClick={() => openProfile(currentUser)}>S</button>
+            {currentUser ? <div className="points">
+              <span>✦</span> {currentUserData?.points ?? 0} pts
+            </div> : <div className="guest-actions">
+              <button type="button" disabled={authLoading} onClick={() => requireLogin("login")}>{authLoading ? "Loading…" : "Log in"}</button>
+              <button type="button" disabled={authLoading} onClick={() => requireLogin("register")}>Sign up</button>
+            </div>}
+            {currentUser && <button className={`friend-avatar user-avatar-small ${currentUserAvatarColor}`} title="Open your profile" aria-label={`Open ${currentUser}'s profile`} onClick={() => openProfile(currentUser)}>{currentUser.slice(0, 2).toUpperCase()}</button>}
           </div>
         </header>
         {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !quizzingSet && !editingSet && <section className="welcome-row">
@@ -462,16 +556,16 @@ export default function App() {
             <div className="stat-icon"><BookOpen size={18}/></div>
             <div>
               <span className="stat-label">Sets explored</span>
-              <div className="stat-number">{currentUserData.explored_set_count ?? 0}</div>
-              <p>Curiosity looks good on you</p>
+              <div className="stat-number">{currentUserData?.explored_set_count ?? 0}</div>
+              <p>{currentUser ? "Curiosity looks good on you" : "Log in to track your progress"}</p>
             </div>
           </div>
           <div className="stat-card stat-peach">
             <div className="stat-icon"><Trophy size={18}/></div>
             <div>
               <span className="stat-label">Total points</span>
-              <div className="stat-number">{currentUserData.points ?? 0}</div>
-              <p>Next level: 200 pts</p>
+              <div className="stat-number">{currentUserData?.points ?? 0}</div>
+              <p>{currentUser ? "Next level: 200 pts" : "Earn points when you log in"}</p>
             </div>
           </div>
         </section>}
@@ -500,7 +594,8 @@ export default function App() {
               setQuizzingSet(null);
               setSelectedSet(quizzingSet);
             }}
-            onQuizComplete={completeQuiz}
+            onQuizComplete={currentUser ? completeQuiz : null}
+            authenticated={Boolean(currentUser)}
           />
         ) : studyingSet ? (
           <StudyPage
@@ -541,6 +636,8 @@ export default function App() {
             onDeclineFriendRequest={declineFriendRequest}
             onRemoveFriend={removeFriend}
           />
+        ) : activeTab === "Friends" && !currentUser ? (
+          <AuthRequired title="Friends" description="Log in or create an account to start connecting with others." onLogin={() => requireLogin("login")} onRegister={() => requireLogin("register")} />
         ) : activeTab === "Friends" ? (
           <FriendsPage
             currentUser={currentUser}
@@ -556,9 +653,13 @@ export default function App() {
             onRequestFriend={requestFriend}
             outgoingRequests={outgoingRequests}
             onAcceptFriendRequest={acceptFriendRequest}
+            onDeclineFriendRequest={declineFriendRequest}
+            onRemoveFriend={removeFriend}
           />
         ) : activeTab === "Leaderboard" ? (
-          <LeaderboardPage entries={leaderboard} friends={friends} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} onNavigate={selectTab} />
+          <LeaderboardPage entries={leaderboard} friends={friends} currentUser={currentUser} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} onNavigate={selectTab} />
+        ) : activeTab === "Challenges" && !currentUser ? (
+          <AuthRequired title="Challenges" description="Log in or create an account to start challenging your friends." onLogin={() => requireLogin("login")} onRegister={() => requireLogin("register")} />
         ) : activeTab === "Challenges" ? (
           <ChallengesPage
             currentUser={currentUser}
@@ -575,9 +676,12 @@ export default function App() {
             onStart={openChallenge}
             onViewResults={openChallenge}
           />
+        ) : activeTab === "My study sets" && !currentUser ? (
+          <AuthRequired title="My study sets" description="Log in to create an account to start building your own sets." onLogin={() => requireLogin("login")} onRegister={() => requireLogin("register")} />
         ) : (
           <StudySetsPage
             activeTab={activeTab}
+            currentUser={currentUser}
             sets={sets}
             search={search}
             setSearch={setSearch}
@@ -591,6 +695,21 @@ export default function App() {
         )}
         <footer><span>✿ Made for curious minds.</span><span className="api-status"><i className={apiStatus === "connected" ? "online" : ""}></i>{apiStatus === "connected" ? "API connected" : apiStatus === "demo" ? "Demo content · start the API to connect" : "Connecting to API…"}</span></footer>
       </main>
+      {authDialog && <AuthDialog initialMode={authDialog} onClose={() => setAuthDialog(null)} onAuthenticated={(user) => { setCurrentUserData(user); setAuthDialog(null); }} />}
     </div>
+  );
+}
+
+function AuthRequired({ title, description, onLogin, onRegister }) {
+  return (
+    <section className="auth-required">
+      <LockKeyhole size={25} />
+      <h2>{title}</h2>
+      <p>{description}</p>
+      <div className="guest-actions">
+        <button type="button" onClick={onLogin}>Log in</button>
+        <button type="button" onClick={onRegister}>Create account</button>
+      </div>
+    </section>
   );
 }

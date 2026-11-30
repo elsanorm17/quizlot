@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Award, ArrowLeft, BookOpen, Check, ChevronRight, MoreHorizontal, Swords, Star, Trophy, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { FriendAvatar } from "../components/PagePrimitives.jsx";
 
-const currentUser = "quizlot";
 const profileColors = ["pink", "yellow", "peach", "orange"];
 const achievementTypes = [
   { key: "sets_attempted", label: "Sets attempted", icon: BookOpen },
@@ -12,7 +11,7 @@ const achievementTypes = [
   { key: "sets_created", label: "Sets created", icon: Award },
 ];
 
-export default function ProfilePage({ username, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend }) {
+export default function ProfilePage({ username, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, onRequestLogin }) {
   const [profileView, setProfileView] = useState("sets");
   const [friendMenuOpen, setFriendMenuOpen] = useState(false);
   const friendMenuRef = useRef(null);
@@ -42,7 +41,7 @@ export default function ProfilePage({ username, user, friends, requests, leaderb
   const points = user?.points ?? friend?.points ?? leaderboard.find((entry) => entry.username === username)?.points ?? 0;
   const color = friend?.color ?? leaderboard.find((entry) => entry.username === username)?.color ?? profileColors[username.length % profileColors.length];
   const createdSets = sets.filter((set) => set.owner?.toLowerCase() === username.toLowerCase());
-  const isCurrentUser = username === currentUser;
+  const isCurrentUser = Boolean(isAuthenticated && username.toLowerCase() === currentUsername?.toLowerCase());
   const relationship = isCurrentUser ? "self" : friend ? "friend" : incomingRequest ? "incoming" : outgoingRequest ? "outgoing" : "none";
   const achievementRows = achievementTypes.map((type) => ({
     ...type,
@@ -59,7 +58,6 @@ export default function ProfilePage({ username, user, friends, requests, leaderb
   return (
     <section className="profile-page">
       <button className="back-btn" onClick={onBack}><ArrowLeft size={16} /> Back to {isCurrentUser ? "your space" : "friends"}</button>
-      {standing >= 0 && <button className="profile-rank" onClick={() => onOpenProfile(username)}><Trophy size={16} /> Ranked <strong>#{standing + 1}</strong> on the community leaderboard <span>{points} pts</span></button>}
       <div className={`profile-hero ${color}`}>
         <div className="profile-avatar-wrap"><FriendAvatar username={username} color={color} /></div>
         <div className="profile-identity">
@@ -74,7 +72,7 @@ export default function ProfilePage({ username, user, friends, requests, leaderb
         <div><Trophy size={18} /><strong>{points}</strong><span>points</span></div>
         <div><BookOpen size={18} /><strong>{createdSets.length}</strong><span>study sets</span></div>
         <div><Trophy size={18} /><strong>{standing >= 0 ? `#${standing + 1}` : "—"}</strong><span>leaderboard rank</span></div>
-        {!isCurrentUser && <div className={`relationship-stat relationship-${relationship}`}>
+        {!isCurrentUser && isAuthenticated && <div className={`relationship-stat relationship-${relationship}`}>
           <Users size={18} />
           <strong>{relationship === "friend" ? "Friends" : relationship === "incoming" ? "Incoming" : relationship === "outgoing" ? "Pending" : "Not friends"}</strong>
           <span>connection</span>

@@ -77,7 +77,7 @@ export default function ChallengesPage({ currentUser, friends, sets, challenges,
         </div>
         <button className="create-btn" onClick={() => setIsInviteOpen(true)}>
           <UserPlus size={17} />
-          Invite a friend
+          Challenge a friend
         </button>
       </div>
 

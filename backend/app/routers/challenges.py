@@ -1,6 +1,7 @@
 import re
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from ..auth import get_current_user
 from ..db import database_configured, get_connection
 from ..demo_data import (
     DEMO_CARDS,
@@ -111,8 +112,14 @@ def _format_demo_challenge(challenge, username):
     }
 
 
+def _require_current_user(username, current_user):
+    if username.lower() != current_user["username"].lower():
+        raise HTTPException(status_code=403, detail="You can only access your own challenges.")
+
+
 @router.get("/challenges")
-def list_challenges(username: str = "quizlot"):
+def list_challenges(username: str = "quizlot", current_user: dict = Depends(get_current_user)):
+    _require_current_user(username, current_user)
     if not database_configured():
         challenges = [
             _format_demo_challenge(challenge, username)
@@ -185,7 +192,8 @@ def list_challenges(username: str = "quizlot"):
 
 
 @router.post("/challenges")
-def create_challenge(payload: ChallengePayload):
+def create_challenge(payload: ChallengePayload, current_user: dict = Depends(get_current_user)):
+    _require_current_user(payload.creator, current_user)
     if payload.creator.lower() == payload.opponent.lower():
         raise HTTPException(status_code=400, detail="You cannot challenge yourself.")
     if not database_configured():
@@ -254,7 +262,8 @@ def create_challenge(payload: ChallengePayload):
 
 
 @router.post("/challenges/{challenge_id}/accept")
-def accept_challenge(challenge_id: int, payload: ChallengeActionPayload):
+def accept_challenge(challenge_id: int, payload: ChallengeActionPayload, current_user: dict = Depends(get_current_user)):
+    _require_current_user(payload.username, current_user)
     if not database_configured():
         challenge = _demo_challenge(challenge_id)
         if not challenge or challenge["opponent"]["username"].lower() != payload.username.lower():
@@ -267,7 +276,8 @@ def accept_challenge(challenge_id: int, payload: ChallengeActionPayload):
 
 
 @router.post("/challenges/{challenge_id}/decline")
-def decline_challenge(challenge_id: int, payload: ChallengeActionPayload):
+def decline_challenge(challenge_id: int, payload: ChallengeActionPayload, current_user: dict = Depends(get_current_user)):
+    _require_current_user(payload.username, current_user)
     if not database_configured():
         challenge = _demo_challenge(challenge_id)
         if not challenge or challenge["opponent"]["username"].lower() != payload.username.lower():
@@ -303,7 +313,8 @@ def _change_challenge_status(challenge_id, username, status):
 
 
 @router.get("/challenges/{challenge_id}")
-def get_challenge(challenge_id: int, username: str):
+def get_challenge(challenge_id: int, username: str, current_user: dict = Depends(get_current_user)):
+    _require_current_user(username, current_user)
     if not database_configured():
         challenge = _demo_challenge(challenge_id)
         if not challenge or username.lower() not in (challenge["creator"].lower(), challenge["opponent"]["username"].lower()):
@@ -366,7 +377,8 @@ def get_challenge(challenge_id: int, username: str):
 
 
 @router.post("/challenges/{challenge_id}/submit")
-def submit_challenge(challenge_id: int, payload: ChallengeSubmissionPayload):
+def submit_challenge(challenge_id: int, payload: ChallengeSubmissionPayload, current_user: dict = Depends(get_current_user)):
+    _require_current_user(payload.username, current_user)
     submitted = {item.question_num: item.answer for item in payload.answers}
     if len(submitted) != len(payload.answers):
         raise HTTPException(status_code=400, detail="Each question must be answered once.")

@@ -37,7 +37,7 @@ function gradeAnswer(answer, expected) {
   return answerDistance(normalizedAnswer, normalizedExpected) <= allowedDistance ? "close" : "wrong";
 }
 
-export default function QuizPage({ set, onBack, onQuizComplete }) {
+export default function QuizPage({ set, onBack, onQuizComplete, authenticated }) {
   const cards = set.cards || set.flashcards || [];
   const [cardIndex, setCardIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -76,10 +76,12 @@ export default function QuizPage({ set, onBack, onQuizComplete }) {
   function moveNext() {
     if (cardIndex === cards.length - 1) {
       setFinished(true);
-      setSaving(true);
-      onQuizComplete(set.set_id, answers)
-        .catch((error) => setSaveError(error.message || "Could not save quiz results."))
-        .finally(() => setSaving(false));
+      if (onQuizComplete) {
+        setSaving(true);
+        onQuizComplete(set.set_id, answers)
+          .catch((error) => setSaveError(error.message || "Could not save quiz results."))
+          .finally(() => setSaving(false));
+      }
       return;
     }
     setCardIndex((current) => current + 1);
@@ -126,9 +128,9 @@ export default function QuizPage({ set, onBack, onQuizComplete }) {
         <div className="quiz-complete">
           <div className="study-card-topline">QUIZ COMPLETE</div>
           <h3>You earned {score} point{score === 1 ? "" : "s"}.</h3>
-          <p>Nice work. Run it back whenever you want another pass.</p>
+          <p>{authenticated ? "Nice work. Run it back whenever you want another pass." : "Nice work. Log in to save your score and earn points."}</p>
           {saving && <p role="status">Saving your score…</p>}
-          {!saving && !saveError && <p role="status">Your score has been added to your total.</p>}
+          {!saving && !saveError && authenticated && <p role="status">Your score has been added to your total.</p>}
           {saveError && <p className="quiz-feedback wrong" role="alert">{saveError} Your displayed total may not include this quiz.</p>}
           <button className="primary-action" onClick={restart}><RotateCw size={16} /> Retry quiz</button>
         </div>

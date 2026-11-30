@@ -1,7 +1,8 @@
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from ..auth import get_current_user
 from ..db import database_configured, get_connection
 from ..demo_data import (
     DEMO_CARDS,
@@ -52,7 +53,9 @@ def _demo_user(username: str):
 
 
 @router.post("/sets/{set_id}/explore")
-def explore_set(set_id: int, payload: SetExplorationPayload):
+def explore_set(set_id: int, payload: SetExplorationPayload, current_user: dict = Depends(get_current_user)):
+    if payload.username.lower() != current_user["username"].lower():
+        raise HTTPException(status_code=403, detail="You can only update your own study progress.")
     study_set_exists = any(item["set_id"] == set_id for item in DEMO_SETS)
     if not database_configured():
         user = _demo_user(payload.username)
@@ -89,7 +92,9 @@ def explore_set(set_id: int, payload: SetExplorationPayload):
 
 
 @router.post("/quiz-attempts")
-def submit_quiz(payload: QuizSubmissionPayload):
+def submit_quiz(payload: QuizSubmissionPayload, current_user: dict = Depends(get_current_user)):
+    if payload.username.lower() != current_user["username"].lower():
+        raise HTTPException(status_code=403, detail="You can only submit quiz results for yourself.")
     submitted = {item.question_num: item for item in payload.answers}
     if len(submitted) != len(payload.answers):
         raise HTTPException(status_code=400, detail="Each question must be answered once.")

@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Crown, Medal, Trophy, Users } from "lucide-react";
 import { FriendAvatar, Notice } from "../components/PagePrimitives.jsx";
 
-const currentUser = "quizlot";
 const friendColors = ["pink", "yellow", "peach", "orange"];
 
-export default function LeaderboardPage({ entries, friends, notice, setNotice, onOpenProfile, onNavigate }) {
+export default function LeaderboardPage({ entries, friends, currentUser, notice, setNotice, onOpenProfile, onNavigate }) {
   const [scope, setScope] = useState("Everyone");
   const friendUsernames = friends.map((friend) => friend.username);
   const visibleEntries = scope === "Friends"
@@ -22,9 +21,9 @@ export default function LeaderboardPage({ entries, friends, notice, setNotice, o
           <h2>Leaderboard</h2>
           <p>See who is keeping their curiosity in motion.</p>
         </div>
-        <button className="create-btn" onClick={() => onNavigate("Discover")}>
+        {currentUser && <button className="create-btn" onClick={() => onNavigate("Discover")}>
           <Medal size={17} /> Earn points
-        </button>
+        </button>}
       </div>
 
       {notice && <Notice message={notice} onDismiss={() => setNotice("")} />}

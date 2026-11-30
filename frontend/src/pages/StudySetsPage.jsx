@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { BookOpen, ChevronRight, Plus, Search, Star } from "lucide-react";
 import { Notice } from "../components/PagePrimitives.jsx";
 
-const currentUser = "quizlot";
 const fallbackColors = ["peach", "pink", "yellow", "orange"];
 
 export default function StudySetsPage({
   activeTab,
+  currentUser,
   sets,
   search,
   setSearch,
@@ -17,7 +17,7 @@ export default function StudySetsPage({
   onStudy,
   onCreateSet,
 }) {
-  const mySets = useMemo(() => sets.filter((set) => set.owner?.toLowerCase() === currentUser), [sets]);
+  const mySets = useMemo(() => sets.filter((set) => set.owner?.toLowerCase() === currentUser?.toLowerCase()), [currentUser, sets]);
   const visibleSets = useMemo(() => {
     const availableSets = activeTab === "My study sets" ? mySets : sets;
     return availableSets.filter((set) =>
@@ -33,9 +33,9 @@ export default function StudySetsPage({
           <h2>{activeTab === "Discover" ? "Pick your next challenge" : activeTab}</h2>
           <p>{activeTab === "My study sets" ? `${mySets.length} set${mySets.length === 1 ? "" : "s"} created by you.` : "Choose a set, test what you know, and earn those points."}</p>
         </div>
-        <button className="create-btn" onClick={onCreateSet}>
+        {currentUser && <button className="create-btn" onClick={onCreateSet}>
           <Plus size={17}/> Create a set
-        </button>
+        </button>}
       </div>
       <Notice message={notice} onDismiss={() => setNotice("")} />
       <div className="search-row">

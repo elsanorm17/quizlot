@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import database_configured
-from .routers import challenges, progress, sets, social, users
+from .routers import auth, challenges, progress, sets, social, users
 
 app = FastAPI(title="Quizlot API", version="0.1.0")
 
@@ -21,6 +21,7 @@ def health():
     return {"status": "ok", "database_configured": database_configured()}
 
 
+app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(sets.router)
 app.include_router(social.router)

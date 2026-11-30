@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from ..auth import get_current_user
 from ..db import database_configured, get_connection
 from ..demo_data import DEMO_QUIZ_ATTEMPTS, DEMO_SET_EXPLORATIONS, DEMO_USERS
 from ..schemas import FriendRequestPayload
@@ -106,7 +107,9 @@ def search_users(username: str, query: str = ""):
 
 
 @router.post("/friend-requests")
-def create_friend_request(payload: FriendRequestPayload):
+def create_friend_request(payload: FriendRequestPayload, current_user: dict = Depends(get_current_user)):
+    if payload.sender.lower() != current_user["username"].lower():
+        raise HTTPException(status_code=403, detail="You can only send a friend request as yourself.")
     if payload.sender.lower() == payload.receiver.lower():
         raise HTTPException(status_code=400, detail="You cannot add yourself.")
     if not database_configured():

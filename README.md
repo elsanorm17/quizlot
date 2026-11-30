@@ -33,7 +33,12 @@ uvicorn app.main:app --reload
 
 On macOS/Linux, replace `copy .env.example .env` with `cp .env.example .env`.
 
-The API docs are at `http://127.0.0.1:8000/docs`. The API runs in demo mode if database variables are not configured.
+The API docs are at `http://127.0.0.1:8000/docs`. Public discovery and temporary accounts work in demo mode if database variables are not configured. The sign-in dialog displays these sample credentials and lets you fill them in:
+
+- `quizlot` / `quizlot123`
+- `joe_cool` / `joecool123`
+
+Accounts registered in demo mode, including their progress, are kept in memory and reset when the API restarts. Configure MySQL to persist real accounts.
 
 ### 2. Frontend
 In another terminal:
@@ -52,14 +57,15 @@ Create a MySQL database and run `database/schema.sql` against it. For local deve
 
 Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `backend/.env`.
 
+Set `QUIZLOT_SECRET_KEY` in `backend/.env` to a long, random value so signed login sessions remain valid across API restarts. Login uses an HttpOnly cookie; production deployments should use HTTPS (which enables the Secure cookie flag automatically).
+
 For an existing database, run `database/set_explorations_migration.sql` once to add unique study-set tracking. It also backfills sets from existing quiz attempts.
 
 ## Next steps
-1. Add registration/login with password hashing and secure sessions or tokens. Never store plaintext passwords.
-2. Add authorization checks so users can only modify their own sets and attempts.
-3. Add migrations (for example, Alembic or a MySQL migration tool) instead of relying on manual schema edits.
-4. For Cloud Run + Cloud SQL, use a Cloud SQL connector / attached Cloud SQL instance and Secret Manager. Avoid exposing the database publicly.
-5. Add integration tests and a GitHub Actions CI workflow.
+1. Add authenticated set persistence and ownership checks for set creation and editing.
+2. Add migrations (for example, Alembic or a MySQL migration tool) instead of relying on manual schema edits.
+3. For Cloud Run + Cloud SQL, use a Cloud SQL connector / attached Cloud SQL instance and Secret Manager. Avoid exposing the database publicly.
+4. Add integration tests and a GitHub Actions CI workflow.
 
 ## Schema notes
 - `password` is represented as `password_hash` in SQL: store a salted password hash, not the original password.
