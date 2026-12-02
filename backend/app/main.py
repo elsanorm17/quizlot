@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -6,10 +8,16 @@ from .routers import auth, challenges, progress, sets, social, users
 
 app = FastAPI(title="Quizlot API", version="0.1.0")
 
-# For local development. Restrict this to your deployed frontend origin in production.
+allowed_origins = ["http://localhost:5173"]
+allowed_origins.extend(
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
