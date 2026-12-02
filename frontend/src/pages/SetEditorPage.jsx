@@ -45,7 +45,7 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
       setError("Add a question and answer to each flashcard, or remove empty rows.");
       return;
     }
-    onSave({
+    const saveError = onSave({
       ...draft,
       title: draft.title.trim(),
       description: (draft.description || "").trim(),
@@ -54,6 +54,7 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
         question_num: index + 1,
       })),
     });
+    if (saveError) setError(saveError);
   }
 
   return (

@@ -141,7 +141,7 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const currentUser = currentUserData?.username || null;
-  const [sets, setSets] = useState(starterSets);
+  const [sets, setSets] = useState([]);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Discover");
   const [notice, setNotice] = useState("");
@@ -216,17 +216,24 @@ export default function App() {
 
   useEffect(() => {
     getStudySets()
-      .then(({ items }) => {
-        if (items?.length) {
-          setSets(items.map((item, index) => ({
+      .then(({ items, source }) => {
+        if (source === "database") {
+          setSets((items || []).map((item, index) => ({
             ...item,
             tag: setTags[index % setTags.length],
             color: setColors[index % setColors.length],
           })));
+          setApiStatus("connected");
+          return;
         }
-        setApiStatus("connected");
+
+        setSets(items || starterSets);
+        setApiStatus("demo");
       })
-      .catch(() => setApiStatus("demo"));
+      .catch(() => {
+        setSets(starterSets);
+        setApiStatus("demo");
+      });
   }, []);
 
   useEffect(() => {
@@ -349,6 +356,9 @@ export default function App() {
   }
 
   function saveSet(setDraft) {
+    if (apiStatus === "connected") {
+      return "Saving study sets to the database is not available yet.";
+    }
     const savedSet = {
       ...setDraft,
       set_id: setDraft.set_id || Math.max(0, ...sets.map((set) => set.set_id)) + 1,
