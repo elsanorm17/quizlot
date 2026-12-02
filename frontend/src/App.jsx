@@ -536,39 +536,6 @@ export default function App() {
             {currentUser && <button className={`friend-avatar user-avatar-small ${currentUserAvatarColor}`} title="Open your profile" aria-label={`Open ${currentUser}'s profile`} onClick={() => openProfile(currentUser)}>{currentUser.slice(0, 2).toUpperCase()}</button>}
           </div>
         </header>
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !quizzingSet && !editingSet && <section className="welcome-row">
-          <div>
-            <div className="eyebrow">
-              <Sparkles size={14}/> YOUR NEXT STUDY SESSION
-            </div>
-            <h1>Hey there, learner<span className="wave">✳</span></h1>
-            <p className="subtitle">A little practice today goes a long way.</p>
-          </div>
-          <div className="welcome-doodle" aria-hidden="true">
-            <span className="doodle-star">✳</span>
-            <div className="doodle-card"><BookOpen size={30}/></div>
-            <span className="doodle-spark">✦</span>
-          </div>
-        </section>}
-
-        {activeTab === "Discover" && !profileUsername && !selectedSet && !studyingSet && !quizzingSet && !editingSet && <section className="stats-grid">
-          <div className="stat-card stat-yellow">
-            <div className="stat-icon"><BookOpen size={18}/></div>
-            <div>
-              <span className="stat-label">Sets explored</span>
-              <div className="stat-number">{currentUserData?.explored_set_count ?? 0}</div>
-              <p>{currentUser ? "Curiosity looks good on you" : "Log in to track your progress"}</p>
-            </div>
-          </div>
-          <div className="stat-card stat-peach">
-            <div className="stat-icon"><Trophy size={18}/></div>
-            <div>
-              <span className="stat-label">Total points</span>
-              <div className="stat-number">{currentUserData?.points ?? 0}</div>
-              <p>{currentUser ? "Next level: 200 pts" : "Earn points when you log in"}</p>
-            </div>
-          </div>
-        </section>}
 
         {challengeSession ? (
           <ChallengePage

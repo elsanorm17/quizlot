@@ -43,7 +43,7 @@ export default function FriendsPage({
         <div>
           <div className="eyebrow"><Users size={14} /> YOUR CIRCLE</div>
           <h2>Friends</h2>
-          <p>Keep each other curious, motivated, and moving forward.</p>
+          <p>Connect with your friends and challenge them on quizzes.</p>
         </div>
         <button
           className="create-btn"
