@@ -564,6 +564,21 @@ button {
 .friend-card .friend-details {
   margin-top: 17px;
 }
+.friend-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+}
+.friend-card-actions > span {
+  min-width: 0;
+  margin: 0;
+}
+.friend-card-actions .create-btn {
+  flex-shrink: 0;
+  padding: 7px 10px;
+}
 .friend-details strong {
   display: block;
   overflow: hidden;
@@ -784,8 +799,13 @@ button {
   cursor: pointer;
   text-align: left;
 }
-.challenge-choice:hover,
-.challenge-choice.selected { border-color: #e9a2bb; background: #fff5f7; }
+.challenge-choice:hover { border-color: #e9a2bb; background: #fffafb; }
+.challenge-choice.selected {
+  border-color: #d75c86;
+  background: #fff0f5;
+  box-shadow: inset 0 0 0 1px #d75c86;
+}
+.challenge-form-error { margin: 10px 0 0; color: #b94f5c; font-size: 12px; }
 .set-choice-icon {
   display: grid;
   place-items: center;
@@ -799,7 +819,6 @@ button {
 .set-choice-icon.pink { background: #fce1eb; }
 .set-choice-icon.yellow { background: #fff0b8; }
 .set-choice-icon.orange { background: #ffe1c1; }
-.invite-back { align-self: flex-start; margin: -4px 0 12px; padding: 0; border: 0; background: transparent; color: #bd587c; font-size: 11px; font-weight: 800; }
 .invite-submit { width: 100%; margin-top: 14px; }
 .invite-submit:disabled { cursor: not-allowed; opacity: .5; }
 .user-search-identity {
@@ -2028,6 +2047,11 @@ footer {
   }
   .friend-card {
     padding: 14px;
+  }
+  .friend-card-actions .create-btn {
+    padding: 7px 10px;
+    font-size: 11px;
+    gap: 7px;
   }
   .profile-page {
     padding-top: 25px;

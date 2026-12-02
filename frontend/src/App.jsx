@@ -655,6 +655,9 @@ export default function App() {
             onAcceptFriendRequest={acceptFriendRequest}
             onDeclineFriendRequest={declineFriendRequest}
             onRemoveFriend={removeFriend}
+            sets={sets}
+            onCreateChallenge={createChallenge}
+            onChallengeCreated={addChallenge}
           />
         ) : activeTab === "Leaderboard" ? (
           <LeaderboardPage entries={leaderboard} friends={friends} currentUser={currentUser} notice={notice} setNotice={setNotice} onOpenProfile={openProfile} onNavigate={selectTab} />

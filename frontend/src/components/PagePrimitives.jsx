@@ -19,7 +19,7 @@ export function FriendAvatar({ username, color }) {
   );
 }
 
-export function FriendCard({ friend, onOpenProfile }) {
+export function FriendCard({ friend, onOpenProfile, onChallenge }) {
   return (
     <article className="friend-card" onClick={() => onOpenProfile(friend.username)} onKeyDown={(event) => event.key === "Enter" && onOpenProfile(friend.username)} tabIndex="0">
       <div className="friend-card-top">
@@ -28,11 +28,15 @@ export function FriendCard({ friend, onOpenProfile }) {
       </div>
       <div className="friend-details">
         <button className="profile-link" onClick={() => onOpenProfile(friend.username)}>@{friend.username}</button>
-        <span>{friend.email}</span>
-        <p>{friend.points} points earned</p>
-      </div>
-      <div className="friend-card-footer">
-        <span>Quizlot friend</span>
+        <div className="friend-card-actions">
+          <span>{friend.email}</span>
+          <button
+            className="create-btn"
+            onClick={(event) => { event.stopPropagation(); onChallenge(friend); }}
+          >
+            Challenge
+          </button>
+        </div>
       </div>
     </article>
   );

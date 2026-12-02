@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Search, UserPlus, Users, X } from "lucide-react";
 import { searchUsers } from "../api.js";
+import ChallengeInviteModal from "../components/ChallengeInviteModal.jsx";
 import { FriendCard, FriendRequest, Notice } from "../components/PagePrimitives.jsx";
 
 const demoSearchUsers = [
@@ -26,8 +27,12 @@ export default function FriendsPage({
   onRequestFriend,
   outgoingRequests,
   onAcceptFriendRequest,
+  sets,
+  onCreateChallenge,
+  onChallengeCreated,
 }) {
   const [isAddFriendsOpen, setIsAddFriendsOpen] = useState(false);
+  const [challengeFriend, setChallengeFriend] = useState(null);
   const visibleFriends = friends.filter((friend) =>
     `${friend.username} ${friend.email}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -49,6 +54,23 @@ export default function FriendsPage({
       </div>
 
       <Notice message={notice} onDismiss={() => setNotice("")} />
+
+      {challengeFriend && (
+        <ChallengeInviteModal
+          currentUser={currentUser}
+          friends={[challengeFriend]}
+          sets={sets}
+          initialFriend={challengeFriend}
+          onClose={() => setChallengeFriend(null)}
+          onCreateChallenge={onCreateChallenge}
+          onChallengeCreated={(challenge) => {
+            onChallengeCreated(challenge);
+            setChallengeFriend(null);
+            setNotice(`Challenge sent to @${challengeFriend.username}.`);
+          }}
+          onError={setNotice}
+        />
+      )}
 
       {isAddFriendsOpen && (
         <FriendSearchModal
@@ -115,6 +137,7 @@ export default function FriendsPage({
               key={friend.username}
               friend={friend}
               onOpenProfile={onOpenProfile}
+              onChallenge={setChallengeFriend}
             />
           ))}
         </div>
