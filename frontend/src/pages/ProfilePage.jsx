@@ -11,7 +11,7 @@ const achievementTypes = [
   { key: "sets_created", label: "Sets created", icon: Award },
 ];
 
-export default function ProfilePage({ username, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, onRequestLogin }) {
+export default function ProfilePage({ username, backLabel, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, onRequestLogin }) {
   const [profileView, setProfileView] = useState("sets");
   const [friendMenuOpen, setFriendMenuOpen] = useState(false);
   const friendMenuRef = useRef(null);
@@ -57,7 +57,7 @@ export default function ProfilePage({ username, user, friends, requests, leaderb
 
   return (
     <section className="profile-page">
-      <button className="back-btn" onClick={onBack}><ArrowLeft size={16} /> Back to {isCurrentUser ? "your space" : "friends"}</button>
+      <button className="back-btn" onClick={onBack}><ArrowLeft size={16} /> Back to {isCurrentUser ? "your space" : backLabel}</button>
       <div className={`profile-hero ${color}`}>
         <div className="profile-avatar-wrap"><FriendAvatar username={username} color={color} /></div>
         <div className="profile-identity">

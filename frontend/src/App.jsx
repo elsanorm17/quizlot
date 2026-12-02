@@ -586,6 +586,7 @@ export default function App() {
         ) : profileUsername ? (
           <ProfilePage
             username={profileUsername}
+            backLabel={activeTab.toLowerCase()}
             user={profileUser}
             friends={friends}
             leaderboard={leaderboard}
