@@ -62,15 +62,15 @@ npm run dev
 Go to local URL printed by vite. 
 
 ### Database Set up 
-
-Create a MySQL 
 ``` bash
+Create a MySQL database and run database/schema.sql
+
 In backend/.env, configure the database credentials:
-DB_HOST = 
-DB_PORT = 
+DB_HOST =[your host] 
+DB_PORT =[your port]
 DB_NAME = quizlot
 DB_USER =[your username]
-DB_PASSWORD =[your password ]
+DB_PASSWORD =[your password]
 
 Then set QUIZLOT_SECRET_KEY to a long randomly generate value. 
 ```
