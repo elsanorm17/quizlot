@@ -11,7 +11,7 @@ A starter scaffold for Quizlot, a gamified study and trivia app.
 ## Repository layout
 - `frontend/` — React UI and API client
 - `backend/` — FastAPI app and MySQL connection setup
-- `database/schema.sql` — initial relational schema
+- `database/schema.sql` — initial relational schemas
 - `.env.example` — local environment variables
 
 ## Run locally

@@ -1,0 +1,17 @@
+# Quizlot
+# Elsa Norman, Irene Chen, Tina Lin 
+
+Flashcard study set application, where you can make new friends and challenge exists ones to a knowledge battle 
+
+#Set Up 
+
+Backend Set Up 
+#On macOS 
+#Requires Python 3.11+ or higher 
+‘cd backend’
+# Set up your virtual environment 
+# In windows 
+‘python -m venv .venv’
+#macOS
+‘python3 -m venv .venv ‘
+
