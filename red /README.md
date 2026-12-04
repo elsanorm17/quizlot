@@ -36,17 +36,18 @@ Install dependences and configure env variables
 
 On macOS: 
 'cp .env.example .env'
-```
+
 
 Lastly start the backend server:
 
 uvicorn app.main:app --reload
+```
 
 
 ### Frontend Set up
-In a seperate terminal: 
-```bash
+In a seperate terminal 
 Run: 
+```bash
 cd frontend 
 
 npm install 
@@ -57,5 +58,19 @@ On macOS:
 cp .env.example .env
 
 npm run dev 
+```
+Go to local URL printed by vite. 
 
+### Database Set up 
 
+Create a MySQL 
+``` bash
+In backend/.env, configure the database credentials:
+DB_HOST = 
+DB_PORT = 
+DB_NAME = quizlot
+DB_USER =[your username]
+DB_PASSWORD =[your password ]
+
+Then set QUIZLOT_SECRET_KEY to a long randomly generate value. 
+```
