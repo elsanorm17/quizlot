@@ -12,7 +12,11 @@ from .demo_data import DEMO_USERS
 
 COOKIE_NAME = "quizlot_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7
-SESSION_SECRET = os.getenv("QUIZLOT_SECRET_KEY") or secrets.token_bytes(32)
+SESSION_SECRET = os.getenv("QUIZLOT_SECRET_KEY")
+if not SESSION_SECRET:
+    if os.getenv("ENVIRONMENT", "").lower() == "production":
+        raise RuntimeError("QUIZLOT_SECRET_KEY must be configured in production.")
+    SESSION_SECRET = secrets.token_bytes(32)
 PASSWORD_ITERATIONS = 310_000
 DEMO_ACCOUNT_CREDENTIALS = [
     {"username": "quizlot", "password": "quizlot123"},
