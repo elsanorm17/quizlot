@@ -12,11 +12,30 @@ from .demo_data import DEMO_USERS
 
 COOKIE_NAME = "quizlot_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7
-SESSION_SECRET = os.getenv("QUIZLOT_SECRET_KEY")
-if not SESSION_SECRET:
-    if os.getenv("ENVIRONMENT", "").lower() == "production":
-        raise RuntimeError("QUIZLOT_SECRET_KEY must be configured in production.")
-    SESSION_SECRET = secrets.token_bytes(32)
+
+
+def _load_session_secret() -> str | bytes:
+    configured_secret = os.getenv("QUIZLOT_SECRET_KEY")
+    if configured_secret:
+        return configured_secret
+
+    # Keep signed sessions stable across Cloud Run instances when an explicit
+    # application secret has not been configured yet. The DB password is
+    # already a deployment secret and is stable across instances/restarts.
+    database_password = os.getenv("DB_PASSWORD")
+    if database_password:
+        return hmac.new(
+            database_password.encode(),
+            b"quizlot/session-signing-key/v1",
+            hashlib.sha256,
+        ).digest()
+
+    if os.getenv("ENVIRONMENT", "").lower() == "production" or os.getenv("K_SERVICE"):
+        raise RuntimeError("QUIZLOT_SECRET_KEY or DB_PASSWORD must be configured in production.")
+    return secrets.token_bytes(32)
+
+
+SESSION_SECRET = _load_session_secret()
 PASSWORD_ITERATIONS = 310_000
 DEMO_ACCOUNT_CREDENTIALS = [
     {"username": "quizlot", "password": "quizlot123"},
