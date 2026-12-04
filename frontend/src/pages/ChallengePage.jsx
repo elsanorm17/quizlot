@@ -125,7 +125,20 @@ export default function ChallengePage({ challenge, session, onBack, onSubmit, on
             <div className="study-card-topline">QUESTION {cardIndex + 1}</div>
             <h3>{card.question}</h3>
             <label className="quiz-answer-label" htmlFor="challenge-answer">Your answer</label>
-            <textarea id="challenge-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type what you think..." rows="3" autoFocus />
+            <textarea
+              id="challenge-answer"
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Type what you think..."
+              rows="3"
+              autoFocus
+            />
             <button className="primary-action quiz-submit" type="submit" disabled={!answer.trim() || isSubmitting}>
               <Check size={16} /> {isSubmitting ? "Submitting..." : cardIndex === cards.length - 1 ? "Finish challenge" : "Next question"} <ChevronRight size={16} />
             </button>
