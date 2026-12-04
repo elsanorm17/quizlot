@@ -12,6 +12,7 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
     cards: (set.cards || set.flashcards || []).map((card) => ({ ...card })),
   }));
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const isEditing = Boolean(set.set_id);
 
   function updateField(field, value) {
@@ -34,8 +35,9 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
     }));
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
+    if (isSaving) return;
     const cards = draft.cards.filter((card) => card.question.trim() || card.answer.trim());
     if (!draft.title.trim()) {
       setError("Give your study set a title before saving.");
@@ -45,16 +47,23 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
       setError("Add a question and answer to each flashcard, or remove empty rows.");
       return;
     }
-    const saveError = onSave({
-      ...draft,
-      title: draft.title.trim(),
-      description: (draft.description || "").trim(),
-      cards: cards.map((card, index) => ({
-        ...card,
-        question_num: index + 1,
-      })),
-    });
-    if (saveError) setError(saveError);
+    setIsSaving(true);
+    setError("");
+    try {
+      await onSave({
+        ...draft,
+        title: draft.title.trim(),
+        description: (draft.description || "").trim(),
+        cards: cards.map((card, index) => ({
+          ...card,
+          question_num: index + 1,
+        })),
+      });
+    } catch (saveError) {
+      setError(saveError.message || "Could not save study set.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -194,9 +203,9 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
           <button className="secondary-action" type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button className="primary-action" type="submit">
+          <button className="primary-action" type="submit" disabled={isSaving}>
             <Check size={16} />
-            Save set
+            {isSaving ? "Saving…" : "Save set"}
           </button>
         </div>
       </form>

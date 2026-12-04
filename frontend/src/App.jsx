@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, LockKeyhole, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { acceptChallenge, createChallenge, declineChallenge, deleteStudySet, getAchievements, getChallenge, getChallenges, getCurrentUser, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, logOut, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
+import { acceptChallenge, acceptFriendRequest as acceptFriendRequestApi, cancelFriendRequest, createChallenge, createStudySet, declineChallenge, declineFriendRequest as declineFriendRequestApi, deleteStudySet, getAchievements, getChallenge, getChallenges, getCurrentUser, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, logOut, recordSetExploration, removeFriend as removeFriendApi, sendFriendRequest, submitChallenge, submitQuizAttempt, updateStudySet } from "./api.js";
 import AuthDialog from "./components/AuthDialog.jsx";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
@@ -125,8 +125,37 @@ const navigationItems = [
 ];
 const setTags = ["Computer Science", "Biology", "Geography", "Math"];
 const setColors = ["peach", "pink", "yellow", "orange"];
+const PAGE_STORAGE_KEY = "quizlot:last-page";
+
+function readSavedPage() {
+  const defaultPage = { activeTab: "Discover", view: "tab" };
+  try {
+    const savedPage = JSON.parse(window.sessionStorage.getItem(PAGE_STORAGE_KEY) || "null");
+    if (!savedPage || typeof savedPage !== "object") return defaultPage;
+    const activeTab = navigationItems.some(([label]) => label === savedPage.activeTab)
+      ? savedPage.activeTab
+      : defaultPage.activeTab;
+
+    if (savedPage.view === "profile" && typeof savedPage.username === "string") {
+      return { ...savedPage, activeTab };
+    }
+    if (["set", "study", "quiz"].includes(savedPage.view) && savedPage.set?.set_id) {
+      return { ...savedPage, activeTab };
+    }
+    if (savedPage.view === "edit" && savedPage.set && typeof savedPage.set === "object") {
+      return { ...savedPage, activeTab };
+    }
+    if (savedPage.view === "challenge" && savedPage.session?.challenge?.id) {
+      return { ...savedPage, activeTab };
+    }
+    return { ...defaultPage, activeTab };
+  } catch {
+    return defaultPage;
+  }
+}
 
 export default function App() {
+  const [initialPage] = useState(readSavedPage);
   const [currentUserData, setCurrentUserData] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authDialog, setAuthDialog] = useState(null);
@@ -135,7 +164,7 @@ export default function App() {
   const currentUser = currentUserData?.username || null;
   const [sets, setSets] = useState([]);
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("Discover");
+  const [activeTab, setActiveTab] = useState(initialPage.activeTab);
   const [notice, setNotice] = useState("");
   const [apiStatus, setApiStatus] = useState("connecting");
   const [friendFilter, setFriendFilter] = useState("All friends");
@@ -144,14 +173,32 @@ export default function App() {
   const [loadedChallenges, setLoadedChallenges] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [leaderboard, setLeaderboard] = useState(starterLeaderboard);
-  const [achievements, setAchievements] = useState([]);
-  const [profileUser, setProfileUser] = useState(null);
-  const [profileUsername, setProfileUsername] = useState(null);
-  const [selectedSet, setSelectedSet] = useState(null);
-  const [studyingSet, setStudyingSet] = useState(null);
-  const [quizzingSet, setQuizzingSet] = useState(null);
-  const [challengeSession, setChallengeSession] = useState(null);
-  const [editingSet, setEditingSet] = useState(null);
+  const [achievements, setAchievements] = useState(initialPage.achievements || []);
+  const [profileUser, setProfileUser] = useState(initialPage.profileUser || null);
+  const [profileUsername, setProfileUsername] = useState(initialPage.view === "profile" ? initialPage.username : null);
+  const [selectedSet, setSelectedSet] = useState(initialPage.view === "set" ? initialPage.set : null);
+  const [studyingSet, setStudyingSet] = useState(initialPage.view === "study" ? initialPage.set : null);
+  const [quizzingSet, setQuizzingSet] = useState(initialPage.view === "quiz" ? initialPage.set : null);
+  const [challengeSession, setChallengeSession] = useState(initialPage.view === "challenge" ? initialPage.session : null);
+  const [editingSet, setEditingSet] = useState(initialPage.view === "edit" ? initialPage.set : null);
+
+  useEffect(() => {
+    let savedPage = { activeTab, view: "tab" };
+    if (challengeSession) savedPage = { ...savedPage, view: "challenge", session: challengeSession };
+    else if (editingSet) savedPage = { ...savedPage, view: "edit", set: editingSet };
+    else if (quizzingSet) savedPage = { ...savedPage, view: "quiz", set: quizzingSet };
+    else if (studyingSet) savedPage = { ...savedPage, view: "study", set: studyingSet };
+    else if (selectedSet) savedPage = { ...savedPage, view: "set", set: selectedSet };
+    else if (profileUsername) {
+      savedPage = { ...savedPage, view: "profile", username: profileUsername, profileUser, achievements };
+    }
+
+    try {
+      window.sessionStorage.setItem(PAGE_STORAGE_KEY, JSON.stringify(savedPage));
+    } catch {
+      // Navigation still works if browser storage is disabled or full.
+    }
+  }, [activeTab, achievements, challengeSession, editingSet, profileUser, profileUsername, quizzingSet, selectedSet, studyingSet]);
 
   useEffect(() => {
     getCurrentUser()
@@ -232,16 +279,19 @@ export default function App() {
     if (!currentUser) {
       setFriends([]);
       setRequests([]);
+      setOutgoingRequests([]);
       return;
     }
     getFriends(currentUser)
-      .then(({ friends: loadedFriends, requests: loadedRequests }) => {
+      .then(({ friends: loadedFriends, requests: loadedRequests, outgoing_requests: loadedOutgoing = [] }) => {
         setFriends(loadedFriends.map((friend, i) => ({ ...friend, color: friendColors[i % friendColors.length] })));
         setRequests(loadedRequests.map((request, i) => ({ ...request, color: friendColors[(i + 1) % friendColors.length] })));
+        setOutgoingRequests(loadedOutgoing.map((request, i) => ({ ...request, color: friendColors[i % friendColors.length] })));
       })
       .catch(() => {
         setFriends([]);
         setRequests([]);
+        setOutgoingRequests([]);
       });
   }, [currentUser]);
 
@@ -349,21 +399,23 @@ export default function App() {
   }
 
   function saveSet(setDraft) {
-    if (apiStatus === "connected") {
-      return "Saving study sets to the database is not available yet.";
-    }
-    const savedSet = {
-      ...setDraft,
-      set_id: setDraft.set_id || Math.max(0, ...sets.map((set) => set.set_id)) + 1,
-      owner: currentUser,
-      localOnly: apiStatus !== "connected",
-      question_count: setDraft.cards.length,
-    };
-    setSets((current) => current.some((set) => set.set_id === savedSet.set_id)
-      ? current.map((set) => set.set_id === savedSet.set_id ? savedSet : set)
-      : [savedSet, ...current]);
-    setEditingSet(null);
-    setSelectedSet(savedSet);
+    const mutation = setDraft.set_id
+      ? updateStudySet(setDraft.set_id, setDraft)
+      : createStudySet(setDraft);
+    return mutation.then((saved) => {
+      const savedSet = {
+        ...saved,
+        tag: setDraft.tag || "Computer Science",
+        color: setDraft.color || "peach",
+        question_count: saved.question_count ?? setDraft.cards.length,
+      };
+      setSets((current) => current.some((set) => set.set_id === savedSet.set_id)
+        ? current.map((set) => set.set_id === savedSet.set_id ? savedSet : set)
+        : [savedSet, ...current]);
+      setEditingSet(null);
+      setSelectedSet(savedSet);
+      setNotice("Study set saved.");
+    });
   }
 
   async function deleteSet(set) {
@@ -385,32 +437,64 @@ export default function App() {
       || { username, points: 0 };
   }
 
-  function requestFriend(username) {
+  async function requestFriend(username) {
     if (!currentUser) {
       requireLogin();
-      return;
+      return false;
     }
-    const user = getProfileUser(username);
-    setOutgoingRequests((current) => [...current.filter((item) => item.username !== username), user]);
-    sendFriendRequest(currentUser, username).catch(() => {});
+    try {
+      const result = await sendFriendRequest(currentUser, username);
+      const user = getProfileUser(username);
+      if (result.status === "friends") {
+        setFriends((current) => current.some((item) => item.username.toLowerCase() === username.toLowerCase()) ? current : [...current, user]);
+      } else {
+        setOutgoingRequests((current) => [...current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()), user]);
+      }
+      return true;
+    } catch (error) {
+      setNotice(error.message || "Could not send friend request.");
+      return false;
+    }
   }
 
-  function removeFriendRequest(username) {
-    setOutgoingRequests((current) => current.filter((item) => item.username !== username));
+  async function removeFriendRequest(username) {
+    try {
+      await cancelFriendRequest(username);
+      setOutgoingRequests((current) => current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()));
+    } catch (error) {
+      setNotice(error.message || "Could not cancel friend request.");
+    }
   }
 
-  function acceptFriendRequest(username) {
-    const request = requests.find((item) => item.username === username);
-    if (request) setFriends((current) => [...current, request]);
-    setRequests((current) => current.filter((item) => item.username !== username));
+  async function acceptFriendRequest(username) {
+    try {
+      await acceptFriendRequestApi(username);
+      const request = requests.find((item) => item.username.toLowerCase() === username.toLowerCase());
+      if (request) setFriends((current) => current.some((item) => item.username.toLowerCase() === username.toLowerCase()) ? current : [...current, request]);
+      setRequests((current) => current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()));
+      setNotice(`@${username} is now in your friends list.`);
+    } catch (error) {
+      setNotice(error.message || "Could not accept friend request.");
+    }
   }
 
-  function declineFriendRequest(username) {
-    setRequests((current) => current.filter((item) => item.username !== username));
+  async function declineFriendRequest(username) {
+    try {
+      await declineFriendRequestApi(username);
+      setRequests((current) => current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()));
+      setNotice(`Request from @${username} dismissed.`);
+    } catch (error) {
+      setNotice(error.message || "Could not decline friend request.");
+    }
   }
 
-  function removeFriend(username) {
-    setFriends((current) => current.filter((item) => item.username !== username));
+  async function removeFriend(username) {
+    try {
+      await removeFriendApi(username);
+      setFriends((current) => current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()));
+    } catch (error) {
+      setNotice(error.message || "Could not remove friend.");
+    }
   }
 
   function addChallenge(challenge) {

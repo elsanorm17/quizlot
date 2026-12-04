@@ -7,6 +7,8 @@ from pydantic import BaseModel
 from ..auth import (
     COOKIE_NAME,
     DEMO_ACCOUNT_CREDENTIALS,
+    SESSION_COOKIE_SAMESITE,
+    SESSION_COOKIE_SECURE,
     authenticate_demo_user,
     create_demo_user,
     get_current_user,
@@ -118,5 +120,11 @@ def get_me(user: dict = Depends(get_current_user)):
 
 @router.post("/logout")
 def logout(response: Response):
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="lax")
+    response.delete_cookie(
+        COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=SESSION_COOKIE_SECURE,
+        samesite=SESSION_COOKIE_SAMESITE,
+    )
     return {"status": "logged_out"}

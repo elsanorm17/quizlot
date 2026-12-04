@@ -1,9 +1,23 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
 class FriendRequestPayload(BaseModel):
     sender: str
     receiver: str
+
+
+class FlashcardPayload(BaseModel):
+    question: str
+    answer: str
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+
+
+class StudySetPayload(BaseModel):
+    title: str
+    description: str = ""
+    cards: list[FlashcardPayload]
 
 
 class ChallengePayload(BaseModel):

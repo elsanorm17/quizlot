@@ -41,8 +41,19 @@ def list_friends(username: str = "quizlot"):
                 (user_id,),
             )
             requests = cursor.fetchall()
+            cursor.execute(
+                """
+                SELECT u.username, u.email, u.points
+                FROM friendRequests fr
+                JOIN users u ON u.user_id = fr.receiver_id
+                WHERE fr.sender_id = %s AND fr.status = 'pending'
+                ORDER BY u.username
+                """,
+                (user_id,),
+            )
+            outgoing_requests = cursor.fetchall()
             cursor.close()
-        return {"friends": friends, "requests": requests, "source": "database"}
+        return {"friends": friends, "requests": requests, "outgoing_requests": outgoing_requests, "source": "database"}
     except HTTPException:
         raise
     except Exception as exc:

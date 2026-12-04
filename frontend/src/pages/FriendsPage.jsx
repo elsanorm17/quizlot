@@ -124,8 +124,8 @@ export default function FriendsPage({
             <FriendRequest
               key={request.username}
               request={request}
-              onAccept={(username) => setNotice(`@${username} is now in your friends list.`)}
-              onDecline={(username) => setNotice(`Request from @${username} dismissed.`)}
+              onAccept={onAcceptFriendRequest}
+              onDecline={onDeclineFriendRequest}
               onOpenProfile={onOpenProfile}
             />
           ))}
@@ -198,9 +198,8 @@ function FriendSearchModal({
     return user.status || "none";
   }
 
-  function handleRequest(user) {
-    onRequestFriend(user.username);
-    onNotice(`Friend request sent to @${user.username}.`);
+  async function handleRequest(user) {
+    if (await onRequestFriend(user.username)) onNotice(`Friend request sent to @${user.username}.`);
   }
 
   return (

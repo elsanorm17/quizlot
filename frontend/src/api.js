@@ -62,6 +62,28 @@ export async function deleteStudySet(setId) {
   }
 }
 
+export async function createStudySet(studySet) {
+  const response = await apiFetch(`${API_BASE}/api/sets`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(studySet),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Could not save study set.");
+  return data;
+}
+
+export async function updateStudySet(setId, studySet) {
+  const response = await apiFetch(`${API_BASE}/api/sets/${setId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(studySet),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Could not update study set.");
+  return data;
+}
+
 export async function recordSetExploration(setId, username) {
   const response = await apiFetch(`${API_BASE}/api/sets/${setId}/explore`, {
     method: "POST",
@@ -103,6 +125,29 @@ export async function sendFriendRequest(sender, receiver) {
   });
   if (!response.ok) throw new Error("Could not send friend request");
   return response.json();
+}
+
+async function friendAction(path, method, fallbackMessage) {
+  const response = await apiFetch(`${API_BASE}${path}`, { method });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || fallbackMessage);
+  return data;
+}
+
+export function acceptFriendRequest(sender) {
+  return friendAction(`/api/friend-requests/${encodeURIComponent(sender)}/accept`, "POST", "Could not accept friend request.");
+}
+
+export function declineFriendRequest(sender) {
+  return friendAction(`/api/friend-requests/${encodeURIComponent(sender)}/decline`, "POST", "Could not decline friend request.");
+}
+
+export function cancelFriendRequest(receiver) {
+  return friendAction(`/api/friend-requests/${encodeURIComponent(receiver)}`, "DELETE", "Could not cancel friend request.");
+}
+
+export function removeFriend(username) {
+  return friendAction(`/api/friends/${encodeURIComponent(username)}`, "DELETE", "Could not remove friend.");
 }
 
 export async function getLeaderboard(username) {

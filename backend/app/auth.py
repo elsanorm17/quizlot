@@ -10,8 +10,17 @@ from fastapi import HTTPException, Request
 from .db import database_configured, get_connection
 from .demo_data import DEMO_USERS
 
-COOKIE_NAME = "quizlot_session"
+# Firebase Hosting rewrites only forward the reserved __session cookie to
+# Cloud Run. Other cookie names are dropped before the request reaches the API.
+COOKIE_NAME = "__session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7
+SESSION_COOKIE_SECURE = (
+    os.getenv("COOKIE_SECURE", "").lower() == "true"
+    or os.getenv("ENVIRONMENT", "").lower() == "production"
+)
+# Production uses Firebase Hosting's same-origin /api rewrite, so a Lax cookie
+# is sent with the app's API requests without relying on third-party cookies.
+SESSION_COOKIE_SAMESITE = "lax"
 
 
 def _load_session_secret() -> str | bytes:
@@ -36,6 +45,9 @@ def _load_session_secret() -> str | bytes:
 
 
 SESSION_SECRET = _load_session_secret()
+_SESSION_SECRET_BYTES = SESSION_SECRET.encode() if isinstance(SESSION_SECRET, str) else SESSION_SECRET
+SESSION_KEY_ID = hashlib.sha256(_SESSION_SECRET_BYTES).hexdigest()[:12]
+print(f"AUTH_DIAGNOSTIC signer_initialized key_id={SESSION_KEY_ID}", flush=True)
 PASSWORD_ITERATIONS = 310_000
 DEMO_ACCOUNT_CREDENTIALS = [
     {"username": "quizlot", "password": "quizlot123"},
@@ -109,8 +121,7 @@ def create_demo_user(username: str, email: str, password: str) -> dict:
 def create_session_token(user_id: int) -> str:
     expires = int(time.time()) + SESSION_MAX_AGE
     payload = f"{user_id}.{expires}"
-    secret = SESSION_SECRET.encode() if isinstance(SESSION_SECRET, str) else SESSION_SECRET
-    signature = hmac.new(secret, payload.encode(), hashlib.sha256).hexdigest()
+    signature = hmac.new(_SESSION_SECRET_BYTES, payload.encode(), hashlib.sha256).hexdigest()
     return f"{payload}.{signature}"
 
 
@@ -118,22 +129,32 @@ def _session_user_id(token: str) -> int | None:
     try:
         user_id_text, expires_text, signature = token.split(".", 2)
         payload = f"{user_id_text}.{expires_text}"
-        secret = SESSION_SECRET.encode() if isinstance(SESSION_SECRET, str) else SESSION_SECRET
-        expected = hmac.new(secret, payload.encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature, expected) or int(expires_text) < time.time():
+        expected = hmac.new(_SESSION_SECRET_BYTES, payload.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            print(f"AUTH_DIAGNOSTIC rejected_cookie reason=invalid_signature key_id={SESSION_KEY_ID}", flush=True)
+            return None
+        if int(expires_text) < time.time():
+            print(f"AUTH_DIAGNOSTIC rejected_cookie reason=expired key_id={SESSION_KEY_ID}", flush=True)
             return None
         return int(user_id_text)
     except (ValueError, TypeError):
+        if token:
+            print(f"AUTH_DIAGNOSTIC rejected_cookie reason=malformed key_id={SESSION_KEY_ID}", flush=True)
         return None
 
 
 def get_current_user(request: Request) -> dict:
-    user_id = _session_user_id(request.cookies.get(COOKIE_NAME, ""))
+    session_token = request.cookies.get(COOKIE_NAME, "")
+    if not session_token:
+        print(f"AUTH_DIAGNOSTIC rejected_cookie reason=missing key_id={SESSION_KEY_ID}", flush=True)
+    user_id = _session_user_id(session_token)
     if user_id is None:
         raise HTTPException(status_code=401, detail="Please log in to continue.")
+    print(f"AUTH_DIAGNOSTIC accepted_cookie key_id={SESSION_KEY_ID}", flush=True)
     if not database_configured():
         user = DEMO_AUTH_USERS.get(user_id)
         if not user:
+            print(f"AUTH_DIAGNOSTIC valid_cookie_user_missing source=demo key_id={SESSION_KEY_ID}", flush=True)
             raise HTTPException(status_code=401, detail="Please log in to continue.")
         return {key: value for key, value in user.items() if key != "password_hash"}
     try:
@@ -143,6 +164,7 @@ def get_current_user(request: Request) -> dict:
             user = cursor.fetchone()
             cursor.close()
         if not user:
+            print(f"AUTH_DIAGNOSTIC valid_cookie_user_missing source=database key_id={SESSION_KEY_ID}", flush=True)
             raise HTTPException(status_code=401, detail="Please log in to continue.")
         return user
     except HTTPException:
@@ -152,13 +174,17 @@ def get_current_user(request: Request) -> dict:
 
 
 def set_session_cookie(response, user_id: int) -> None:
-    secure = os.getenv("COOKIE_SECURE", "").lower() == "true" or os.getenv("ENVIRONMENT", "").lower() == "production"
+    print(f"AUTH_DIAGNOSTIC issued_cookie key_id={SESSION_KEY_ID}", flush=True)
+    print(
+        f"AUTH_DIAGNOSTIC cookie_policy secure={SESSION_COOKIE_SECURE} samesite={SESSION_COOKIE_SAMESITE}",
+        flush=True,
+    )
     response.set_cookie(
         COOKIE_NAME,
         create_session_token(user_id),
         max_age=SESSION_MAX_AGE,
         httponly=True,
-        secure=secure,
-        samesite="lax",
+        secure=SESSION_COOKIE_SECURE,
+        samesite=SESSION_COOKIE_SAMESITE,
         path="/",
     )

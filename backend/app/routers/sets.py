@@ -10,8 +10,44 @@ from ..demo_data import (
     DEMO_SETS,
     DEMO_SET_EXPLORATIONS,
 )
+from ..schemas import StudySetPayload
 
 router = APIRouter(prefix="/api")
+
+
+def _validated_set(payload: StudySetPayload):
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Study set title cannot be empty.")
+    if len(title) > 120:
+        raise HTTPException(status_code=422, detail="Study set title must be 120 characters or fewer.")
+    if not payload.cards:
+        raise HTTPException(status_code=422, detail="A study set must contain at least one flashcard.")
+    cards = []
+    for card in payload.cards:
+        question = card.question.strip()
+        answer = card.answer.strip()
+        if not question or not answer:
+            raise HTTPException(status_code=422, detail="Each flashcard needs both a question and an answer.")
+        cards.append({
+            "question_num": len(cards) + 1,
+            "question": question,
+            "answer": answer,
+            "difficulty": card.difficulty,
+        })
+    return title, payload.description.strip(), cards
+
+
+def _set_result(set_id, title, description, owner, cards, source):
+    return {
+        "set_id": set_id,
+        "title": title,
+        "description": description,
+        "owner": owner,
+        "question_count": len(cards),
+        "cards": cards,
+        "source": source,
+    }
 
 
 @router.get("/sets")
@@ -117,3 +153,93 @@ def delete_set(set_id: int, user: dict = Depends(get_current_user)):
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not delete study set.") from exc
+
+
+@router.post("/sets")
+def create_set(payload: StudySetPayload, current_user: dict = Depends(get_current_user)):
+    title, description, cards = _validated_set(payload)
+    if not database_configured():
+        set_id = max([*(item["set_id"] for item in DEMO_SETS), *DEMO_CARDS.keys()], default=0) + 1
+        study_set = {
+            "set_id": set_id,
+            "title": title,
+            "description": description,
+            "owner": current_user["username"],
+            "question_count": len(cards),
+        }
+        DEMO_SETS.insert(0, study_set)
+        DEMO_CARDS[set_id] = cards
+        return _set_result(set_id, title, description, current_user["username"], cards, "demo")
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "INSERT INTO flashcardSets (user_id, title, description) VALUES (%s, %s, %s)",
+                (current_user["user_id"], title, description),
+            )
+            set_id = cursor.lastrowid
+            cursor.executemany(
+                "INSERT INTO flashcards (set_id, question_num, question, answer, difficulty) VALUES (%s, %s, %s, %s, %s)",
+                [(set_id, card["question_num"], card["question"], card["answer"], card["difficulty"]) for card in cards],
+            )
+            connection.commit()
+            cursor.close()
+        return _set_result(set_id, title, description, current_user["username"], cards, "database")
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not save study set.") from exc
+
+
+@router.put("/sets/{set_id}")
+def update_set(set_id: int, payload: StudySetPayload, current_user: dict = Depends(get_current_user)):
+    title, description, cards = _validated_set(payload)
+    if not database_configured():
+        study_set = next((item for item in DEMO_SETS if item["set_id"] == set_id), None)
+        if not study_set:
+            raise HTTPException(status_code=404, detail="Study set not found.")
+        if study_set["owner"].lower() != current_user["username"].lower():
+            raise HTTPException(status_code=403, detail="You can only edit your own study sets.")
+        study_set.update({"title": title, "description": description, "question_count": len(cards)})
+        DEMO_CARDS[set_id] = cards
+        return _set_result(set_id, title, description, study_set["owner"], cards, "demo")
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM flashcardSets WHERE set_id = %s", (set_id,))
+            existing_set = cursor.fetchone()
+            if not existing_set:
+                raise HTTPException(status_code=404, detail="Study set not found.")
+            if existing_set["user_id"] != current_user["user_id"]:
+                raise HTTPException(status_code=403, detail="You can only edit your own study sets.")
+            cursor.execute(
+                """
+                SELECT f.question_num
+                FROM flashcards f
+                WHERE f.set_id = %s AND f.question_num > %s
+                  AND (EXISTS (SELECT 1 FROM questionResponses qr WHERE qr.set_id = f.set_id AND qr.question_number = f.question_num)
+                    OR EXISTS (SELECT 1 FROM challengeResponses cr WHERE cr.set_id = f.set_id AND cr.question_num = f.question_num))
+                LIMIT 1
+                """,
+                (set_id, len(cards)),
+            )
+            if cursor.fetchone():
+                raise HTTPException(status_code=409, detail="A removed flashcard has quiz history and cannot be deleted.")
+            cursor.execute(
+                "UPDATE flashcardSets SET title = %s, description = %s WHERE set_id = %s",
+                (title, description, set_id),
+            )
+            cursor.execute("DELETE FROM flashcards WHERE set_id = %s AND question_num > %s", (set_id, len(cards)))
+            cursor.executemany(
+                """
+                INSERT INTO flashcards (set_id, question_num, question, answer, difficulty)
+                VALUES (%s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE question = VALUES(question), answer = VALUES(answer), difficulty = VALUES(difficulty)
+                """,
+                [(set_id, card["question_num"], card["question"], card["answer"], card["difficulty"]) for card in cards],
+            )
+            connection.commit()
+            cursor.close()
+        return _set_result(set_id, title, description, current_user["username"], cards, "database")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not update study set.") from exc

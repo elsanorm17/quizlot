@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..auth import get_current_user
 from ..db import database_configured, get_connection
-from ..demo_data import DEMO_QUIZ_ATTEMPTS, DEMO_SET_EXPLORATIONS, DEMO_USERS
+from ..demo_data import DEMO_FRIENDS, DEMO_QUIZ_ATTEMPTS, DEMO_REQUESTS, DEMO_SET_EXPLORATIONS, DEMO_USERS
 from ..schemas import FriendRequestPayload
 
 router = APIRouter(prefix="/api")
@@ -143,3 +143,139 @@ def create_friend_request(payload: FriendRequestPayload, current_user: dict = De
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not send friend request.") from exc
+
+
+@router.post("/friend-requests/{sender}/accept")
+def accept_friend_request(sender: str, current_user: dict = Depends(get_current_user)):
+    if sender.lower() == current_user["username"].lower():
+        raise HTTPException(status_code=400, detail="You cannot accept your own friend request.")
+    if not database_configured():
+        request = next((item for item in DEMO_REQUESTS if item["username"].lower() == sender.lower()), None)
+        if not request:
+            raise HTTPException(status_code=404, detail="Pending friend request not found.")
+        DEMO_REQUESTS.remove(request)
+        if not any(item["username"].lower() == sender.lower() for item in DEMO_FRIENDS):
+            DEMO_FRIENDS.append(request)
+        return {"status": "accepted", "username": request["username"], "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id, username FROM users WHERE LOWER(username) IN (LOWER(%s), LOWER(%s))", (sender, current_user["username"]))
+            users = {user["username"].lower(): user for user in cursor.fetchall()}
+            requester = users.get(sender.lower())
+            receiver = users.get(current_user["username"].lower())
+            if not requester or not receiver:
+                raise HTTPException(status_code=404, detail="User not found.")
+            cursor.execute(
+                "SELECT status FROM friendRequests WHERE sender_id = %s AND receiver_id = %s",
+                (requester["user_id"], receiver["user_id"]),
+            )
+            request = cursor.fetchone()
+            if not request or request["status"] != "pending":
+                raise HTTPException(status_code=404, detail="Pending friend request not found.")
+            cursor.execute(
+                "UPDATE friendRequests SET status = 'accepted' WHERE sender_id = %s AND receiver_id = %s",
+                (requester["user_id"], receiver["user_id"]),
+            )
+            cursor.execute(
+                "UPDATE friendRequests SET status = 'cancelled' WHERE sender_id = %s AND receiver_id = %s AND status = 'pending'",
+                (receiver["user_id"], requester["user_id"]),
+            )
+            first_id, second_id = sorted((requester["user_id"], receiver["user_id"]))
+            cursor.execute(
+                "INSERT IGNORE INTO friends (user_id, friend_id) VALUES (%s, %s)",
+                (first_id, second_id),
+            )
+            connection.commit()
+            cursor.close()
+        return {"status": "accepted", "username": requester["username"], "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not accept friend request.") from exc
+
+
+@router.post("/friend-requests/{sender}/decline")
+def decline_friend_request(sender: str, current_user: dict = Depends(get_current_user)):
+    if sender.lower() == current_user["username"].lower():
+        raise HTTPException(status_code=400, detail="You cannot decline your own friend request.")
+    if not database_configured():
+        request = next((item for item in DEMO_REQUESTS if item["username"].lower() == sender.lower()), None)
+        if not request:
+            raise HTTPException(status_code=404, detail="Pending friend request not found.")
+        DEMO_REQUESTS.remove(request)
+        return {"status": "declined", "username": request["username"], "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (sender,))
+            requester = cursor.fetchone()
+            if not requester:
+                raise HTTPException(status_code=404, detail="User not found.")
+            cursor.execute(
+                "UPDATE friendRequests SET status = 'declined' WHERE sender_id = %s AND receiver_id = %s AND status = 'pending'",
+                (requester["user_id"], current_user["user_id"]),
+            )
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Pending friend request not found.")
+            connection.commit()
+            cursor.close()
+        return {"status": "declined", "username": sender, "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not decline friend request.") from exc
+
+
+@router.delete("/friend-requests/{receiver}")
+def cancel_friend_request(receiver: str, current_user: dict = Depends(get_current_user)):
+    if not database_configured():
+        raise HTTPException(status_code=404, detail="Pending friend request not found.")
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (receiver,))
+            recipient = cursor.fetchone()
+            if not recipient:
+                raise HTTPException(status_code=404, detail="User not found.")
+            cursor.execute(
+                "UPDATE friendRequests SET status = 'cancelled' WHERE sender_id = %s AND receiver_id = %s AND status = 'pending'",
+                (current_user["user_id"], recipient["user_id"]),
+            )
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Pending friend request not found.")
+            connection.commit()
+            cursor.close()
+        return {"status": "cancelled", "username": receiver, "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not cancel friend request.") from exc
+
+
+@router.delete("/friends/{friend_username}")
+def remove_friend(friend_username: str, current_user: dict = Depends(get_current_user)):
+    if not database_configured():
+        friend = next((item for item in DEMO_FRIENDS if item["username"].lower() == friend_username.lower()), None)
+        if not friend:
+            raise HTTPException(status_code=404, detail="Friend not found.")
+        DEMO_FRIENDS.remove(friend)
+        return {"status": "removed", "username": friend["username"], "source": "demo"}
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (friend_username,))
+            friend = cursor.fetchone()
+            if not friend:
+                raise HTTPException(status_code=404, detail="User not found.")
+            first_id, second_id = sorted((current_user["user_id"], friend["user_id"]))
+            cursor.execute("DELETE FROM friends WHERE user_id = %s AND friend_id = %s", (first_id, second_id))
+            if cursor.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Friendship not found.")
+            connection.commit()
+            cursor.close()
+        return {"status": "removed", "username": friend_username, "source": "database"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not remove friend.") from exc

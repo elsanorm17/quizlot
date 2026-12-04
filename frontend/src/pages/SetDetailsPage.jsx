@@ -11,8 +11,8 @@ export default function SetDetailsPage({
   onDelete,
 }) {
   const cards = set.cards || set.flashcards || [];
-  const isOwner = set.owner?.toLowerCase() === currentUser?.toLowerCase();
-  const owner = set.owner || currentUser;
+  const isOwner = Boolean(set.owner && currentUser && set.owner.toLowerCase() === currentUser.toLowerCase());
+  const owner = set.owner || currentUser || "Quizlot learner";
 
   return (
     <section className="set-details-section">
