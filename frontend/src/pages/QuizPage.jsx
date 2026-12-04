@@ -143,6 +143,12 @@ export default function QuizPage({ set, onBack, onQuizComplete, authenticated })
             id="quiz-answer"
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
             placeholder="Type what you think..."
             rows="3"
             disabled={Boolean(result)}
