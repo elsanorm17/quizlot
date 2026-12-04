@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, LockKeyhole, Search, Swords, Trophy, Users, Sparkles } from "lucide-react";
-import { acceptChallenge, createChallenge, declineChallenge, getAchievements, getChallenge, getChallenges, getCurrentUser, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, logOut, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
+import { acceptChallenge, createChallenge, declineChallenge, deleteStudySet, getAchievements, getChallenge, getChallenges, getCurrentUser, getFriends, getLeaderboard, getStudySet, getStudySets, getUser, logOut, recordSetExploration, sendFriendRequest, submitChallenge, submitQuizAttempt } from "./api.js";
 import AuthDialog from "./components/AuthDialog.jsx";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
@@ -356,6 +356,7 @@ export default function App() {
       ...setDraft,
       set_id: setDraft.set_id || Math.max(0, ...sets.map((set) => set.set_id)) + 1,
       owner: currentUser,
+      localOnly: apiStatus !== "connected",
       question_count: setDraft.cards.length,
     };
     setSets((current) => current.some((set) => set.set_id === savedSet.set_id)
@@ -363,6 +364,18 @@ export default function App() {
       : [savedSet, ...current]);
     setEditingSet(null);
     setSelectedSet(savedSet);
+  }
+
+  async function deleteSet(set) {
+    if (!window.confirm(`Delete "${set.title}"? This cannot be undone.`)) return;
+    try {
+      if (!set.localOnly) await deleteStudySet(set.set_id);
+      setSets((current) => current.filter((item) => item.set_id !== set.set_id));
+      setSelectedSet(null);
+      setNotice("Study set deleted.");
+    } catch (error) {
+      setNotice(error.message || "Could not delete study set.");
+    }
   }
 
   function getProfileUser(username) {
@@ -583,6 +596,7 @@ export default function App() {
             onOpenProfile={openProfile}
             onNotice={setNotice}
             onEdit={() => openSetEditor(selectedSet)}
+            onDelete={() => deleteSet(selectedSet)}
             onStudy={() => openStudy(selectedSet)}
             onQuiz={() => openQuiz(selectedSet)}
           />
