@@ -136,11 +136,33 @@ CREATE TABLE IF NOT EXISTS achievements (
     achievement_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(80) NOT NULL,
     description TEXT NOT NULL,
-    requirement VARCHAR(255) NOT NULL,
-    category ENUM('sets_attempted', 'points_accumulated', 'challenges_won', 'friends', 'sets_created') NOT NULL,
+    requirement INT NOT NULL,
+    reference_point ENUM(
+        'Number of challenges won',
+        'Number of quiz points accumulated',
+        'Number of flashcard sets',
+        'Number of friends',
+        'Number of quizzes attempted'
+    ) NOT NULL,
     PRIMARY KEY (achievement_id),
     UNIQUE KEY uq_achievements_name (name)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO achievements (achievement_id, name, description, requirement, reference_point) VALUES
+    (1, 'First Quiz Attempt', 'Attempted Their First Quiz', 1, 'Number of quizzes attempted'),
+    (2, 'Take a Break', 'Attempt a quiz 20 times', 20, 'Number of quizzes attempted'),
+    (3, '100 Points', 'Accumulated 100 Points', 100, 'Number of quiz points accumulated'),
+    (4, '250 Points', 'Accumulated 250 Points', 250, 'Number of quiz points accumulated'),
+    (5, 'Challenge Winner', 'Win your first challenge', 1, 'Number of challenges won'),
+    (6, 'Destroyer', 'Win 10 challenges', 10, 'Number of challenges won'),
+    (7, 'Make Your First Friend', 'Accept a friend request or have your request accepted', 1, 'Number of friends'),
+    (8, 'Double Digits', 'Made 10 Friends', 10, 'Number of friends'),
+    (9, 'First Steps', 'Make your first flashcard set', 1, 'Number of flashcard sets'),
+    (10, 'Creator', 'Make 5 flashcard sets', 10, 'Number of flashcard sets')
+ON DUPLICATE KEY UPDATE
+    description = VALUES(description),
+    requirement = VALUES(requirement),
+    reference_point = VALUES(reference_point);
 
 CREATE TABLE IF NOT EXISTS userAchievements (
     user_id BIGINT UNSIGNED NOT NULL,
