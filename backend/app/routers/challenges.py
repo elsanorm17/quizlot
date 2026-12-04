@@ -1,6 +1,7 @@
 import re
 from fastapi import APIRouter, Depends, HTTPException
 
+from ..achievements import award_eligible_achievements
 from ..auth import get_current_user
 from ..db import database_configured, get_connection
 from ..demo_data import (
@@ -476,6 +477,8 @@ def submit_challenge(challenge_id: int, payload: ChallengeSubmissionPayload, cur
                 cursor.execute("UPDATE challenges SET status = 'completed', creator_score = %s, opponent_score = %s WHERE challenge_id = %s", (creator_score, opponent_score, challenge_id))
                 cursor.execute("UPDATE users SET points = points + %s WHERE user_id = %s", (creator_score, challenge["creator_id"]))
                 cursor.execute("UPDATE users SET points = points + %s WHERE user_id = %s", (opponent_score, challenge["opponent_id"]))
+                award_eligible_achievements(cursor, challenge["creator_id"])
+                award_eligible_achievements(cursor, challenge["opponent_id"])
             connection.commit()
             cursor.close()
         return {

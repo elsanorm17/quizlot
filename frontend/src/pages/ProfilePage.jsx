@@ -4,11 +4,11 @@ import { FriendAvatar } from "../components/PagePrimitives.jsx";
 
 const profileColors = ["pink", "yellow", "peach", "orange"];
 const achievementTypes = [
-  { key: "sets_attempted", label: "Sets attempted", icon: BookOpen },
+  { key: "quizzes_attempted", label: "Quizzes attempted", icon: BookOpen },
   { key: "points_accumulated", label: "Points accumulated", icon: Star },
   { key: "challenges_won", label: "Challenges won", icon: Swords },
   { key: "friends", label: "Friends", icon: Users },
-  { key: "sets_created", label: "Sets created", icon: Award },
+  { key: "flashcard_sets", label: "Flashcard sets", icon: Award },
 ];
 
 export default function ProfilePage({ username, backLabel, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, onRequestLogin }) {

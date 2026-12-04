@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException
 
+from ..achievements import ACHIEVEMENT_CATEGORIES, award_eligible_achievements
 from ..db import database_configured, get_connection
-from ..demo_data import DEMO_ACHIEVEMENTS, DEMO_FRIENDS, DEMO_REQUESTS, DEMO_USERS
+from ..demo_data import DEMO_ACHIEVEMENTS, DEMO_FRIENDS, DEMO_REQUESTS, DEMO_USER_ACHIEVEMENTS, DEMO_USERS
 
 router = APIRouter(prefix="/api")
 
@@ -67,23 +68,45 @@ def list_leaderboard(username: str = "quizlot"):
 @router.get("/achievements")
 def list_achievements(username: str = "quizlot"):
     if not database_configured():
-        return {"achievements": DEMO_ACHIEVEMENTS, "source": "demo"}
+        user = next((item for item in DEMO_USERS if item["username"].lower() == username.lower()), None)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        earned_ids = {
+            item["achievement_id"]
+            for item in DEMO_USER_ACHIEVEMENTS
+            if item["user_id"] == user["user_id"]
+        }
+        achievements = [
+            achievement
+            for achievement in DEMO_ACHIEVEMENTS
+            if achievement["achievement_id"] in earned_ids
+        ]
+        return {"achievements": achievements, "source": "demo"}
     try:
         with get_connection() as connection:
             cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (username,))
+            user = cursor.fetchone()
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found.")
+            award_eligible_achievements(cursor, user["user_id"])
             cursor.execute(
                 """
-                SELECT a.achievement_id, a.name, a.description, a.requirement, a.category
+                SELECT a.achievement_id, a.name, a.description, a.requirement, a.reference_point
                 FROM userAchievements ua
-                JOIN users u ON u.user_id = ua.user_id
                 JOIN achievements a ON a.achievement_id = ua.achievement_id
-                WHERE u.username = %s
+                WHERE ua.user_id = %s
                 ORDER BY a.requirement DESC, a.achievement_id DESC
                 """,
-                (username,),
+                (user["user_id"],),
             )
             achievements = cursor.fetchall()
+            connection.commit()
             cursor.close()
+        for achievement in achievements:
+            achievement["category"] = ACHIEVEMENT_CATEGORIES[achievement.pop("reference_point")]
         return {"achievements": achievements, "source": "database"}
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not load achievements.") from exc

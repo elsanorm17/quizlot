@@ -2,6 +2,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from ..achievements import award_eligible_achievements
 from ..auth import get_current_user
 from ..db import database_configured, get_connection
 from ..demo_data import (
@@ -174,6 +175,7 @@ def submit_quiz(payload: QuizSubmissionPayload, current_user: dict = Depends(get
             total_points = cursor.fetchone()["points"]
             cursor.execute("SELECT COUNT(*) AS explored_set_count FROM setExplorations WHERE user_id = %s", (user["user_id"],))
             explored_set_count = cursor.fetchone()["explored_set_count"]
+            award_eligible_achievements(cursor, user["user_id"])
             connection.commit()
             cursor.close()
         return {

@@ -115,14 +115,6 @@ const starterLeaderboard = [
   { username: "shaq", points: 95, color: "pink" },
   { username: "aaron", points: 70, color: "yellow" },
 ];
-const starterAchievements = [
-  { achievement_id: 9, name: "Set explorer", description: "Attempted your first study set.", category: "sets_attempted", requirement: 1 },
-  { achievement_id: 8, name: "Curious mind", description: "Attempted five study sets.", category: "sets_attempted", requirement: 5 },
-  { achievement_id: 7, name: "Point collector", description: "Accumulated 100 points.", category: "points_accumulated", requirement: 100 },
-  { achievement_id: 6, name: "Challenge champion", description: "Won your first challenge.", category: "challenges_won", requirement: 1 },
-  { achievement_id: 5, name: "Friendly face", description: "Made your first friend.", category: "friends", requirement: 1 },
-  { achievement_id: 4, name: "Set maker", description: "Created your first study set.", category: "sets_created", requirement: 1 },
-];
 const friendColors = ["pink", "yellow", "peach", "orange"];
 const navigationItems = [
   ["Discover", Search],
@@ -152,7 +144,7 @@ export default function App() {
   const [loadedChallenges, setLoadedChallenges] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [leaderboard, setLeaderboard] = useState(starterLeaderboard);
-  const [achievements, setAchievements] = useState(starterAchievements);
+  const [achievements, setAchievements] = useState([]);
   const [profileUser, setProfileUser] = useState(null);
   const [profileUsername, setProfileUsername] = useState(null);
   const [selectedSet, setSelectedSet] = useState(null);
@@ -283,10 +275,11 @@ export default function App() {
   function openProfile(username) {
     if (!username) return;
     setProfileUsername(username);
+    setAchievements([]);
     setSelectedSet(null);
     setNotice("");
     getUser(username).then(setProfileUser).catch(() => setProfileUser(null));
-    getAchievements(username).then(({ achievements: loadedAchievements }) => setAchievements(loadedAchievements)).catch(() => setAchievements(starterAchievements));
+    getAchievements(username).then(({ achievements: loadedAchievements }) => setAchievements(loadedAchievements)).catch(() => setAchievements([]));
   }
 
   function openSet(set) {

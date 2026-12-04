@@ -91,12 +91,16 @@ DEMO_LEADERBOARD = [
     {"username": "aaron", "points": 70},
 ]
 DEMO_ACHIEVEMENTS = [
-    {"achievement_id": 1, "name": "Set explorer", "description": "Attempted your first study set.", "requirement": 1, "category": "sets_attempted"},
-    {"achievement_id": 2, "name": "Curious mind", "description": "Attempted five study sets.", "requirement": 5, "category": "sets_attempted"},
-    {"achievement_id": 3, "name": "Point collector", "description": "Accumulated 100 points.", "requirement": 100, "category": "points_accumulated"},
-    {"achievement_id": 4, "name": "Challenge champion", "description": "Won your first challenge.", "requirement": 1, "category": "challenges_won"},
-    {"achievement_id": 5, "name": "Friendly face", "description": "Made your first friend.", "requirement": 1, "category": "friends"},
-    {"achievement_id": 6, "name": "Set maker", "description": "Created your first study set.", "requirement": 1, "category": "sets_created"},
+    {"achievement_id": 1, "name": "First Quiz Attempt", "description": "Attempted Their First Quiz", "requirement": 1, "category": "quizzes_attempted"},
+    {"achievement_id": 2, "name": "Take a Break", "description": "Attempt a quiz 20 times", "requirement": 20, "category": "quizzes_attempted"},
+    {"achievement_id": 3, "name": "100 Points", "description": "Accumulated 100 Points", "requirement": 100, "category": "points_accumulated"},
+    {"achievement_id": 4, "name": "250 Points", "description": "Accumulated 250 Points", "requirement": 250, "category": "points_accumulated"},
+    {"achievement_id": 5, "name": "Challenge Winner", "description": "Win your first challenge", "requirement": 1, "category": "challenges_won"},
+    {"achievement_id": 6, "name": "Destroyer", "description": "Win 10 challenges", "requirement": 10, "category": "challenges_won"},
+    {"achievement_id": 7, "name": "Make Your First Friend", "description": "Accept a friend request or have your request accepted", "requirement": 1, "category": "friends"},
+    {"achievement_id": 8, "name": "Double Digits", "description": "Made 10 Friends", "requirement": 10, "category": "friends"},
+    {"achievement_id": 9, "name": "First Steps", "description": "Make your first flashcard set", "requirement": 1, "category": "flashcard_sets"},
+    {"achievement_id": 10, "name": "Creator", "description": "Make 5 flashcard sets", "requirement": 10, "category": "flashcard_sets"},
 ]
 DEMO_USER_ACHIEVEMENTS = [
     {"user_id": 1, "achievement_id": 1},
