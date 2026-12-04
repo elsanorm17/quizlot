@@ -5,7 +5,7 @@ import { FriendAvatar, Notice } from "../components/PagePrimitives.jsx";
 
 const filters = ["All challenges", "Incoming", "Active", "Completed"];
 
-function ChallengeCard({ challenge, onOpenProfile, onAction, onAccept, onDecline, onStart, onViewResults, setColor }) {
+function ChallengeCard({ challenge, studySet, onOpenProfile, onAction, onAccept, onDecline, onStart, onViewResults, setColor }) {
   const isIncoming = challenge.status === "incoming";
   const isCompleted = challenge.status === "completed";
   const opponent = isIncoming ? (challenge.from || challenge.opponent) : challenge.opponent;
@@ -31,11 +31,11 @@ function ChallengeCard({ challenge, onOpenProfile, onAction, onAccept, onDecline
 
       <div className="challenge-title-row">
         <div>
-          <div className="eyebrow">{challenge.category}</div>
-          <h3>{challenge.title}</h3>
+          <div className="eyebrow">CHALLENGE ON</div>
+          <h3>{studySet?.title || challenge.title}</h3>
         </div>
       </div>
-      <p className="challenge-description">{challenge.description}</p>
+      <p className="challenge-description">{studySet?.description || ""}</p>
 
       <div className="challenge-footer">
         {isIncoming ? (
@@ -122,19 +122,23 @@ export default function ChallengesPage({ currentUser, friends, sets, challenges,
       </div>
 
       <div className="challenge-grid">
-        {visibleChallenges.map((challenge) => (
-          <ChallengeCard
-            key={challenge.id}
-            challenge={challenge}
-            onOpenProfile={onOpenProfile}
-            onAction={setNotice}
-            onAccept={onAccept}
-            onDecline={onDecline}
-            onStart={onStart}
-            onViewResults={onViewResults}
-            setColor={sets.find((studySet) => studySet.set_id === challenge.set_id)?.color || ["peach", "pink", "yellow", "orange"][(challenge.id + 1) % 4]}
-          />
-        ))}
+        {visibleChallenges.map((challenge) => {
+          const studySet = sets.find((item) => item.set_id === challenge.set_id);
+          return (
+            <ChallengeCard
+              key={challenge.id}
+              challenge={challenge}
+              studySet={studySet}
+              onOpenProfile={onOpenProfile}
+              onAction={setNotice}
+              onAccept={onAccept}
+              onDecline={onDecline}
+              onStart={onStart}
+              onViewResults={onViewResults}
+              setColor={studySet?.color || ["peach", "pink", "yellow", "orange"][(challenge.id + 1) % 4]}
+            />
+          );
+        })}
       </div>
 
       {visibleChallenges.length === 0 && (
