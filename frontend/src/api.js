@@ -54,6 +54,14 @@ export async function getStudySet(setId) {
   return response.json();
 }
 
+export async function deleteStudySet(setId) {
+  const response = await apiFetch(`${API_BASE}/api/sets/${setId}`, { method: "DELETE" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.detail || "Could not delete study set");
+  }
+}
+
 export async function recordSetExploration(setId, username) {
   const response = await apiFetch(`${API_BASE}/api/sets/${setId}/explore`, {
     method: "POST",

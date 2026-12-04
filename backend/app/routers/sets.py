@@ -1,7 +1,15 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
+from ..auth import get_current_user
 from ..db import database_configured, get_connection
-from ..demo_data import DEMO_CARDS, DEMO_SETS
+from ..demo_data import (
+    DEMO_CARDS,
+    DEMO_CHALLENGES,
+    DEMO_CHALLENGE_ATTEMPTS,
+    DEMO_QUIZ_ATTEMPTS,
+    DEMO_SETS,
+    DEMO_SET_EXPLORATIONS,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -68,3 +76,44 @@ def get_set(set_id: int):
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not load study set.") from exc
+
+
+@router.delete("/sets/{set_id}", status_code=204)
+def delete_set(set_id: int, user: dict = Depends(get_current_user)):
+    if not database_configured():
+        study_set = next((item for item in DEMO_SETS if item["set_id"] == set_id), None)
+        if not study_set or study_set["owner"].lower() != user["username"].lower():
+            raise HTTPException(status_code=404, detail="Study set not found.")
+        DEMO_SETS.remove(study_set)
+        DEMO_CARDS.pop(set_id, None)
+        for challenge in DEMO_CHALLENGES[:]:
+            if challenge["set_id"] == set_id:
+                DEMO_CHALLENGES.remove(challenge)
+                DEMO_CHALLENGE_ATTEMPTS.pop(challenge["id"], None)
+        DEMO_QUIZ_ATTEMPTS[:] = [attempt for attempt in DEMO_QUIZ_ATTEMPTS if attempt["set_id"] != set_id]
+        for explored_sets in DEMO_SET_EXPLORATIONS.values():
+            explored_sets.discard(set_id)
+        return Response(status_code=204)
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "SELECT set_id FROM flashcardSets WHERE set_id = %s AND user_id = %s",
+                (set_id, user["user_id"]),
+            )
+            if not cursor.fetchone():
+                raise HTTPException(status_code=404, detail="Study set not found.")
+            cursor.execute("DELETE FROM questionResponses WHERE set_id = %s", (set_id,))
+            cursor.execute("DELETE FROM challenges WHERE set_id = %s", (set_id,))
+            cursor.execute(
+                "DELETE FROM flashcardSets WHERE set_id = %s AND user_id = %s",
+                (set_id, user["user_id"]),
+            )
+            connection.commit()
+            cursor.close()
+        return Response(status_code=204)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not delete study set.") from exc

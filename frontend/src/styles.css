@@ -1053,6 +1053,8 @@ button {
 .primary-action:hover { background: #e88dad; }
 .secondary-action { border: 1px solid #eedfe1; background: #fff8f8; color: #bd587c; }
 .secondary-action:hover { background: #fff0f4; }
+.danger-action { display: flex; align-items: center; gap: 7px; border: 1px solid #e8b7b7; border-radius: 9px; padding: 10px 13px; background: #fff; color: #a93636; font-size: 11px; font-weight: 800; cursor: pointer; }
+.danger-action:hover { background: #fff1f1; }
 .flashcards-heading { display: flex; align-items: end; justify-content: space-between; margin: 30px 0 14px; }
 .flashcards-heading h3 { margin: 7px 0 0; color: #463c42; font-family: "Nunito", sans-serif; font-size: 21px; font-weight: 900; }
 .flashcards-heading > span { color: #aa9ca1; font-size: 11px; }

@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Edit3, Play, Star } from "lucide-react";
+import { ArrowLeft, BookOpen, Edit3, Play, Star, Trash2 } from "lucide-react";
 
 export default function SetDetailsPage({
   set,
@@ -8,9 +8,10 @@ export default function SetDetailsPage({
   onStudy,
   onQuiz,
   onEdit,
+  onDelete,
 }) {
   const cards = set.cards || set.flashcards || [];
-  const isOwner = set.owner?.toLowerCase() === currentUser.toLowerCase();
+  const isOwner = set.owner?.toLowerCase() === currentUser?.toLowerCase();
   const owner = set.owner || currentUser;
 
   return (
@@ -49,6 +50,12 @@ export default function SetDetailsPage({
             <button className="secondary-action" onClick={onEdit}>
               <Edit3 size={15} />
               Edit set
+            </button>
+          )}
+          {isOwner && (
+            <button className="danger-action" type="button" onClick={onDelete}>
+              <Trash2 size={15} />
+              Delete set
             </button>
           )}
         </div>
