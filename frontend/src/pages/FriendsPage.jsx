@@ -27,6 +27,7 @@ export default function FriendsPage({
   onRequestFriend,
   outgoingRequests,
   onAcceptFriendRequest,
+  onDeclineFriendRequest,
   sets,
   onCreateChallenge,
   onChallengeCreated,
