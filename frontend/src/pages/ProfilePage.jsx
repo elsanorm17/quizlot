@@ -3,6 +3,7 @@ import { Award, ArrowLeft, BookOpen, Check, ChevronRight, MoreHorizontal, Swords
 import { FriendAvatar } from "../components/PagePrimitives.jsx";
 
 const profileColors = ["pink", "yellow", "peach", "orange"];
+const setCardColors = ["peach", "pink", "yellow", "orange"];
 const achievementTypes = [
   { key: "quizzes_attempted", label: "Quizzes attempted", icon: BookOpen },
   { key: "points_accumulated", label: "Points accumulated", icon: Star },
@@ -110,16 +111,12 @@ export default function ProfilePage({ username, backLabel, user, friends, reques
           <div className="set-grid">
             {createdSets.map((set, index) => (
               <article className="set-card" key={set.set_id} onClick={() => onOpenSet(set)} onKeyDown={(event) => event.key === "Enter" && onOpenSet(set)} tabIndex="0">
-                <div className={`set-art ${set.color || profileColors[index % profileColors.length]}`}>
-                  <span className="art-label">{set.tag || "STUDY SET"}</span>
+                <div className={`set-art ${set.color || setCardColors[index % setCardColors.length]}`}>
+                  <span className="art-label">{set.question_count || 0} QUESTIONS</span>
                   <div className="art-illustration">{index % 4 === 0 ? "⌘" : index % 4 === 1 ? "✿" : index % 4 === 2 ? "✦" : "∑"}</div>
                   <span className="art-spark">✧</span>
                 </div>
                 <div className="set-info">
-                  <div className="set-meta">
-                    <span><BookOpen size={14} /> {set.question_count || 0} questions</span>
-                    <span className="set-difficulty"><Star size={13} fill="currentColor" /> Beginner</span>
-                  </div>
                   <h3>{set.title}</h3>
                   <p>{set.description || "A study set ready for you to explore."}</p>
                   <div className="set-footer">

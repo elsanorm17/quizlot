@@ -2,11 +2,10 @@ import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 const emptyCard = () => ({ question: "", answer: "", difficulty: "medium" });
-const subjects = ["Computer Science", "Biology", "Geography", "Math"];
 const coverColors = ["peach", "pink", "yellow", "orange"];
 const difficulties = ["easy", "medium", "hard"];
 
-export default function SetEditorPage({ set, onCancel, onSave }) {
+export default function SetEditorPage({ set, onCancel, onSave, onDelete }) {
   const [draft, setDraft] = useState(() => ({
     ...set,
     cards: (set.cards || set.flashcards || []).map((card) => ({ ...card })),
@@ -76,11 +75,18 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
         <div>
           <div className="eyebrow">{isEditing ? "EDIT YOUR SET" : "MAKE SOMETHING TO LEARN"}</div>
           <h2>{isEditing ? "Edit study set" : "Create a study set"}</h2>
-          <p>Give your set a clear home, then add the questions you want to remember.</p>
+          <p>Create a study set with questions to help you learn.</p>
         </div>
-        <button className="secondary-action editor-cancel" type="button" onClick={onCancel}>
-          Cancel
-        </button>
+        {isEditing ? (
+          <button className="danger-action editor-cancel" type="button" onClick={onDelete}>
+            <Trash2 size={15} />
+            Delete set
+          </button>
+        ) : (
+          <button className="secondary-action editor-cancel" type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
       <form className="set-editor-form" onSubmit={save}>
         <div className="editor-details-panel">
@@ -104,17 +110,7 @@ export default function SetEditorPage({ set, onCancel, onSave }) {
               placeholder="What will this set help someone practice?"
             />
           </div>
-          <div className="form-field">
-            <label htmlFor="set-tag">Subject</label>
-            <select
-              id="set-tag"
-              value={draft.tag || "Computer Science"}
-              onChange={(event) => updateField("tag", event.target.value)}
-            >
-              {subjects.map((subject) => <option key={subject}>{subject}</option>)}
-            </select>
-          </div>
-          <div className="form-field">
+          <div className="form-field form-field-wide">
             <label>Cover color</label>
             <div className="color-options">
               {coverColors.map((color) => (

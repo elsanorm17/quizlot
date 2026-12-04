@@ -21,7 +21,7 @@ export default function StudySetsPage({
   const visibleSets = useMemo(() => {
     const availableSets = activeTab === "My study sets" ? mySets : sets;
     return availableSets.filter((set) =>
-      `${set.title} ${set.description || ""} ${set.owner || ""} ${set.tag || ""}`.toLowerCase().includes(search.toLowerCase())
+      `${set.title} ${set.description || ""} ${set.owner || ""}`.toLowerCase().includes(search.toLowerCase())
     );
   }, [activeTab, mySets, search, sets]);
 
@@ -41,7 +41,7 @@ export default function StudySetsPage({
       <div className="search-row">
         <div className="search-box">
           <Search size={18}/>
-          <input aria-label={activeTab === "My study sets" ? "Search my study sets" : "Search study sets"} placeholder={activeTab === "My study sets" ? "Search your study sets..." : "Search topics, subjects, or creators..."} value={search} onChange={(event) => setSearch(event.target.value)}/>
+          <input aria-label={activeTab === "My study sets" ? "Search my study sets" : "Search study sets"} placeholder={activeTab === "My study sets" ? "Search your study sets..." : "Search study sets or creators..."} value={search} onChange={(event) => setSearch(event.target.value)}/>
         </div>
         {search && <button className="filter-btn" onClick={() => setSearch("")}>Clear search</button>}
       </div>

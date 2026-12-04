@@ -20,7 +20,6 @@ const starterSets = [
     description: "The building blocks of code",
     question_count: 12,
     owner: "quizlot",
-    tag: "Computer Science",
     color: "peach",
   },
   {
@@ -29,7 +28,6 @@ const starterSets = [
     description: "Organelles, processes & more",
     question_count: 18,
     owner: "studybuddy",
-    tag: "Biology",
     color: "pink",
   },
   {
@@ -38,7 +36,6 @@ const starterSets = [
     description: "A little trip around the world",
     question_count: 15,
     owner: "mapmaven",
-    tag: "Geography",
     color: "yellow",
     cards: [
       { question_num: 1, question: "What is the capital of Japan?", answer: "Tokyo", difficulty: "easy" },
@@ -52,7 +49,6 @@ const starterSets = [
     description: "Make sense of the numbers",
     question_count: 20,
     owner: "numbersnerd",
-    tag: "Math",
     color: "orange",
     cards: [
       { question_num: 1, question: "What does the mean describe?", answer: "The arithmetic average of a set of values", difficulty: "easy" },
@@ -123,7 +119,6 @@ const navigationItems = [
   ["Challenges", Swords],
   ["Leaderboard", Trophy],
 ];
-const setTags = ["Computer Science", "Biology", "Geography", "Math"];
 const setColors = ["peach", "pink", "yellow", "orange"];
 const PAGE_STORAGE_KEY = "quizlot:last-page";
 
@@ -259,7 +254,6 @@ export default function App() {
         if (source === "database") {
           setSets((items || []).map((item, index) => ({
             ...item,
-            tag: setTags[index % setTags.length],
             color: setColors[index % setColors.length],
           })));
           setApiStatus("connected");
@@ -392,7 +386,7 @@ export default function App() {
       requireLogin("register");
       return;
     }
-    setEditingSet(set || { owner: currentUser, title: "", description: "", tag: "Computer Science", color: "peach", cards: [{ question: "", answer: "", difficulty: "medium" }] });
+    setEditingSet(set || { owner: currentUser, title: "", description: "", color: "peach", cards: [{ question: "", answer: "", difficulty: "medium" }] });
     setSelectedSet(null);
     setProfileUsername(null);
     setNotice("");
@@ -405,7 +399,6 @@ export default function App() {
     return mutation.then((saved) => {
       const savedSet = {
         ...saved,
-        tag: setDraft.tag || "Computer Science",
         color: setDraft.color || "peach",
         question_count: saved.question_count ?? setDraft.cards.length,
       };
@@ -423,6 +416,7 @@ export default function App() {
     try {
       if (!set.localOnly) await deleteStudySet(set.set_id);
       setSets((current) => current.filter((item) => item.set_id !== set.set_id));
+      setEditingSet(null);
       setSelectedSet(null);
       setNotice("Study set deleted.");
     } catch (error) {
@@ -652,6 +646,7 @@ export default function App() {
               setEditingSet(null);
               if (editingSet.set_id) setSelectedSet(editingSet);
             }}
+            onDelete={() => deleteSet(editingSet)}
             onSave={saveSet}
           />
         ) : quizzingSet ? (
@@ -680,7 +675,6 @@ export default function App() {
             onOpenProfile={openProfile}
             onNotice={setNotice}
             onEdit={() => openSetEditor(selectedSet)}
-            onDelete={() => deleteSet(selectedSet)}
             onStudy={() => openStudy(selectedSet)}
             onQuiz={() => openQuiz(selectedSet)}
           />
