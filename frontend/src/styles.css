@@ -63,6 +63,9 @@ button {
   font-weight: 900;
   letter-spacing: -1.2px;
 }
+.brand-o {
+  color: #f4a9c3;
+}
 .brand-mark {
   display: grid;
   place-items: center;
@@ -1751,7 +1754,7 @@ button {
 .achievement-card:nth-child(2n) .achievement-art { background: #fff7e2; color: #d39a3a; }
 .achievement-card:nth-child(3n) .achievement-art { background: #fff0e5; color: #d47e45; }
 .achievement-info { min-width: 0; padding: 0 3px; }
-.achievement-type { display: block; margin-bottom: 4px; color: #a1969b; font-size: 9px; font-weight: 700; }
+.achievement-type { display: block; margin-bottom: 4px; color: #a1969b; font-size: 9px; font-weight:  700; }
 .achievement-card h3 { margin: 0 0 3px; overflow: hidden; font-family: "Nunito", sans-serif; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .achievement-card p { display: -webkit-box; margin: 0; overflow: hidden; color: #8d7b81; font-size: 10px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .achievement-check { flex-shrink: 0; margin-left: auto; color: #65a875; }

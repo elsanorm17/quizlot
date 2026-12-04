@@ -74,7 +74,6 @@ export default function ChallengesPage({ currentUser, friends, sets, challenges,
             <Swords size={14} /> FRIENDLY COMPETITION
           </div>
           <h2>Challenges</h2>
-          <p>Put your knowledge to the test with people you know.</p>
         </div>
         <button className="create-btn" onClick={() => setIsInviteOpen(true)}>
           <UserPlus size={17} />

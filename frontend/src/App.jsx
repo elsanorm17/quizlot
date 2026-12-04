@@ -564,7 +564,7 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={() => selectTab("Discover")} aria-label="Quizlot home">
-          <span className="brand-mark">q</span><span>quizlot<span className="brand-dot">.</span></span>
+          <span className="brand-mark">q</span><span>quizl<span className="brand-o">o</span>t</span>
         </a>
         <nav>
           {navigationItems.map(([label, Icon]) => (
@@ -618,7 +618,7 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">
-            Your space <span>/</span> <b>{profileUsername ? `@${profileUsername}` : studyingSet ? studyingSet.title : selectedSet ? selectedSet.title : activeTab}</b>
+            quizlot <span>/</span> <b>{profileUsername ? `@${profileUsername}` : studyingSet ? studyingSet.title : selectedSet ? selectedSet.title : activeTab}</b>
           </div>
           <div className="top-actions">
             {currentUser ? <div className="points">

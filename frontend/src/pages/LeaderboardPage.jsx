@@ -19,7 +19,6 @@ export default function LeaderboardPage({ entries, friends, currentUser, notice,
         <div>
           <div className="eyebrow"><Trophy size={14} /> THE COMMUNITY SCOREBOARD</div>
           <h2>Leaderboard</h2>
-          <p>See how you stack up against the rest of the community.</p>
         </div>
         {currentUser && <button className="create-btn" onClick={() => onNavigate("Discover")}>
           <Medal size={17} /> Earn points

@@ -31,7 +31,6 @@ export default function StudySetsPage({
         <div>
           <div className="eyebrow"><BookOpen size={14} /> {activeTab === "My study sets" ? "YOUR COLLECTION" : "EXPLORE OUR COLLECTION"}</div>
           <h2>{activeTab === "Discover" ? "Welcome to quizlot" : activeTab}</h2>
-          <p>{activeTab === "My study sets" ? `${mySets.length} set${mySets.length === 1 ? "" : "s"} created by you.` : "Find sets from the community to study and quiz yourself on."}</p>
         </div>
         {currentUser && <button className="create-btn" onClick={onCreateSet}>
           <Plus size={17}/> Create a set

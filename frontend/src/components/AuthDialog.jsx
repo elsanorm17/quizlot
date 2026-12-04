@@ -39,7 +39,7 @@ export default function AuthDialog({ initialMode = "login", onClose, onAuthentic
     <div className="modal-backdrop auth-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="modal-close auth-close" type="button" aria-label="Close" onClick={onClose}><X size={17} /></button>
-        <div className="brand auth-brand"><span className="brand-mark">q</span><span>quizlot<span className="brand-dot">.</span></span></div>
+        <div className="brand auth-brand"><span className="brand-mark">q</span><span>quizl<span className="brand-o">o</span>t</span></div>
         <div className="eyebrow">YOUR STUDY JOURNEY</div>
         <h2 id="auth-title">{registering ? "Create your account" : "Welcome back"}</h2>
         <p className="auth-subtitle">{registering ? "Join the community and keep your progress." : "Log in to create sets, challenge friends, and more."}</p>
