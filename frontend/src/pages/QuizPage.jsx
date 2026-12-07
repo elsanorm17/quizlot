@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ChevronRight, RotateCw, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const pointsByDifficulty = { easy: 1, medium: 2, hard: 3 };
 
@@ -47,6 +47,7 @@ export default function QuizPage({ set, onBack, onQuizComplete, authenticated })
   const [answers, setAnswers] = useState([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const completionStarted = useRef(false);
   const card = cards[cardIndex];
   const cardPoints = pointsByDifficulty[card?.difficulty || "medium"] || 2;
 
@@ -75,6 +76,8 @@ export default function QuizPage({ set, onBack, onQuizComplete, authenticated })
 
   function moveNext() {
     if (cardIndex === cards.length - 1) {
+      if (completionStarted.current) return;
+      completionStarted.current = true;
       setFinished(true);
       if (onQuizComplete) {
         setSaving(true);
@@ -90,6 +93,7 @@ export default function QuizPage({ set, onBack, onQuizComplete, authenticated })
   }
 
   function restart() {
+    completionStarted.current = false;
     setCardIndex(0);
     setAnswer("");
     setResult(null);
@@ -132,7 +136,7 @@ export default function QuizPage({ set, onBack, onQuizComplete, authenticated })
           {saving && <p role="status">Saving your score…</p>}
           {!saving && !saveError && authenticated && <p role="status">Your score has been added to your total.</p>}
           {saveError && <p className="quiz-feedback wrong" role="alert">{saveError} Your displayed total may not include this quiz.</p>}
-          <button className="primary-action" onClick={restart}><RotateCw size={16} /> Retry quiz</button>
+          <button className="primary-action" onClick={restart} disabled={saving}><RotateCw size={16} /> Retry quiz</button>
         </div>
       ) : (
         <form className="quiz-card" onSubmit={submitAnswer}>

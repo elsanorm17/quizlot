@@ -32,23 +32,43 @@ def get_user(username: str):
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 """
-                SELECT u.user_id, u.username, u.email, u.points,
-                       (SELECT COUNT(*) FROM flashcardSets fs WHERE fs.user_id = u.user_id) AS created_set_count,
-                       (SELECT COUNT(*) FROM quizAttempts qa WHERE qa.user_id = u.user_id) AS attempted_set_count,
-                       (SELECT COUNT(*) FROM setExplorations se WHERE se.user_id = u.user_id) AS explored_set_count,
-                       (SELECT COUNT(*) FROM friends f WHERE f.user_id = u.user_id OR f.friend_id = u.user_id) AS friend_count,
-                       (SELECT COUNT(*) FROM challenges c WHERE c.status = 'completed'
-                           AND ((c.creator_id = u.user_id AND c.creator_score > c.opponent_score)
-                             OR (c.opponent_id = u.user_id AND c.opponent_score > c.creator_score))) AS challenges_won
+                SELECT u.user_id, u.username, u.email, u.points
                 FROM users u
                 WHERE LOWER(u.username) = LOWER(%s)
                 """,
                 (username,),
             )
             user = cursor.fetchone()
+            if not user:
+                cursor.close()
+                raise HTTPException(status_code=404, detail="User not found.")
+
+            user.update({
+                "created_set_count": 0,
+                "attempted_set_count": 0,
+                "explored_set_count": 0,
+                "friend_count": 0,
+                "challenges_won": 0,
+            })
+            try:
+                cursor.execute(
+                    """
+                    SELECT (SELECT COUNT(*) FROM flashcardSets fs WHERE fs.user_id = %s) AS created_set_count,
+                           (SELECT COUNT(*) FROM quizAttempts qa WHERE qa.user_id = %s) AS attempted_set_count,
+                           (SELECT COUNT(*) FROM setExplorations se WHERE se.user_id = %s) AS explored_set_count,
+                           (SELECT COUNT(*) FROM friends f WHERE f.user_id = %s OR f.friend_id = %s) AS friend_count,
+                           (SELECT COUNT(*) FROM challenges c WHERE c.status = 'completed'
+                               AND ((c.creator_id = %s AND c.creator_score > c.opponent_score)
+                                 OR (c.opponent_id = %s AND c.opponent_score > c.creator_score))) AS challenges_won
+                    """,
+                    (user["user_id"],) * 7,
+                )
+                user.update(cursor.fetchone() or {})
+            except Exception:
+                # Optional profile statistics must not hide a user's points if
+                # a database is missing a newer statistics table or migration.
+                pass
             cursor.close()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found.")
         return {**user, "source": "database"}
     except HTTPException:
         raise
@@ -118,7 +138,7 @@ def create_friend_request(payload: FriendRequestPayload, current_user: dict = De
             raise HTTPException(status_code=404, detail="User not found.")
         return {"status": "requested", "username": receiver["username"], "source": "demo"}
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id, username FROM users WHERE LOWER(username) IN (LOWER(%s), LOWER(%s))", (payload.sender, payload.receiver))
             users = {user["username"].lower(): user for user in cursor.fetchall()}
@@ -158,7 +178,7 @@ def accept_friend_request(sender: str, current_user: dict = Depends(get_current_
             DEMO_FRIENDS.append(request)
         return {"status": "accepted", "username": request["username"], "source": "demo"}
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id, username FROM users WHERE LOWER(username) IN (LOWER(%s), LOWER(%s))", (sender, current_user["username"]))
             users = {user["username"].lower(): user for user in cursor.fetchall()}
@@ -206,7 +226,7 @@ def decline_friend_request(sender: str, current_user: dict = Depends(get_current
         DEMO_REQUESTS.remove(request)
         return {"status": "declined", "username": request["username"], "source": "demo"}
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (sender,))
             requester = cursor.fetchone()
@@ -232,7 +252,7 @@ def cancel_friend_request(receiver: str, current_user: dict = Depends(get_curren
     if not database_configured():
         raise HTTPException(status_code=404, detail="Pending friend request not found.")
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (receiver,))
             recipient = cursor.fetchone()
@@ -262,7 +282,7 @@ def remove_friend(friend_username: str, current_user: dict = Depends(get_current
         DEMO_FRIENDS.remove(friend)
         return {"status": "removed", "username": friend["username"], "source": "demo"}
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (friend_username,))
             friend = cursor.fetchone()

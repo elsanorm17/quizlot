@@ -132,7 +132,7 @@ def delete_set(set_id: int, user: dict = Depends(get_current_user)):
         return Response(status_code=204)
 
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 "SELECT set_id FROM flashcardSets WHERE set_id = %s AND user_id = %s",
@@ -171,7 +171,7 @@ def create_set(payload: StudySetPayload, current_user: dict = Depends(get_curren
         DEMO_CARDS[set_id] = cards
         return _set_result(set_id, title, description, current_user["username"], cards, "demo")
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute(
                 "INSERT INTO flashcardSets (user_id, title, description) VALUES (%s, %s, %s)",
@@ -202,7 +202,7 @@ def update_set(set_id: int, payload: StudySetPayload, current_user: dict = Depen
         DEMO_CARDS[set_id] = cards
         return _set_result(set_id, title, description, study_set["owner"], cards, "demo")
     try:
-        with get_connection() as connection:
+        with get_connection(user_id=current_user["user_id"]) as connection:
             cursor = connection.cursor(dictionary=True)
             cursor.execute("SELECT user_id FROM flashcardSets WHERE set_id = %s", (set_id,))
             existing_set = cursor.fetchone()

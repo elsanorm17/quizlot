@@ -160,6 +160,7 @@ def submit_quiz(payload: QuizSubmissionPayload, current_user: dict = Depends(get
                 if correct:
                     num_correct += 1
                     score += POINTS_BY_DIFFICULTY.get(card["difficulty"], 2)
+            # The AFTER INSERT trigger awards these points; do not update users.points here.
             cursor.execute(
                 "INSERT INTO quizAttempts (user_id, set_id, score, num_correct, num_questions) VALUES (%s, %s, %s, %s, %s)",
                 (user["user_id"], payload.set_id, score, num_correct, len(cards)),
@@ -169,7 +170,6 @@ def submit_quiz(payload: QuizSubmissionPayload, current_user: dict = Depends(get
                 "INSERT INTO questionResponses (attempt_num, set_id, question_number, user_id, is_correct) VALUES (%s, %s, %s, %s, %s)",
                 [(attempt_num, payload.set_id, question_num, user["user_id"], correct) for question_num, correct in responses],
             )
-            cursor.execute("UPDATE users SET points = points + %s WHERE user_id = %s", (score, user["user_id"]))
             cursor.execute("INSERT IGNORE INTO setExplorations (user_id, set_id) VALUES (%s, %s)", (user["user_id"], payload.set_id))
             cursor.execute("SELECT points FROM users WHERE user_id = %s", (user["user_id"],))
             total_points = cursor.fetchone()["points"]

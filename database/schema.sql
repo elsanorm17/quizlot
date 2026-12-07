@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS quizAttempts (
     CONSTRAINT fk_attempts_set FOREIGN KEY (set_id) REFERENCES flashcardSets(set_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TRIGGER update_points_after_quiz
+AFTER INSERT ON quizAttempts
+FOR EACH ROW
+    UPDATE users
+    SET points = points + NEW.score
+    WHERE user_id = NEW.user_id;
+
 CREATE TABLE IF NOT EXISTS setExplorations (
     user_id BIGINT UNSIGNED NOT NULL,
     set_id BIGINT UNSIGNED NOT NULL,

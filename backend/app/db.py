@@ -13,7 +13,7 @@ def database_configured() -> bool:
 
 
 @contextmanager
-def get_connection():
+def get_connection(user_id: int | None = None):
     """Open a short-lived MySQL connection. Configure DB_* variables first."""
     if not database_configured():
         raise RuntimeError("Database is not configured; set DB_* environment variables.")
@@ -30,6 +30,9 @@ def get_connection():
         connection_options["port"] = int(os.getenv("DB_PORT", "3306"))
     connection = mysql.connector.connect(**connection_options)
     try:
+        cursor = connection.cursor()
+        cursor.execute("SET @current_user_id = %s", (user_id,))
+        cursor.close()
         yield connection
     finally:
         connection.close()

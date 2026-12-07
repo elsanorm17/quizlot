@@ -1,3 +1,5 @@
+import mysql.connector
+
 from fastapi import APIRouter, HTTPException
 
 from ..achievements import ACHIEVEMENT_CATEGORIES, award_eligible_achievements
@@ -68,9 +70,25 @@ def list_leaderboard(username: str = "quizlot"):
     try:
         with get_connection() as connection:
             cursor = connection.cursor(dictionary=True)
-            cursor.execute("SELECT username, points FROM users ORDER BY points DESC, username ASC LIMIT 50")
-            entries = cursor.fetchall()
-            cursor.close()
+            try:
+                cursor.callproc("GetLeaderboard", (50,))
+                result_sets = cursor.stored_results()
+                result = next(result_sets, None)
+                rows = result.fetchall() if result else []
+                entries = [{"username": row["username"], "points": row["points"]} for row in rows]
+                if result:
+                    result.close()
+                for extra_result in result_sets:
+                    extra_result.close()
+            except mysql.connector.Error as exc:
+                if exc.errno not in (1305, 1370):
+                    raise
+                cursor.close()
+                cursor = connection.cursor(dictionary=True)
+                cursor.execute("SELECT username, points FROM users ORDER BY points DESC, username ASC LIMIT 50")
+                entries = cursor.fetchall()
+            finally:
+                cursor.close()
         return {"entries": entries, "source": "database"}
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not load leaderboard.") from exc
