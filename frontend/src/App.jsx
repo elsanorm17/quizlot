@@ -170,6 +170,8 @@ export default function App() {
   const [leaderboard, setLeaderboard] = useState(starterLeaderboard);
   const [achievements, setAchievements] = useState(initialPage.achievements || []);
   const [profileUser, setProfileUser] = useState(initialPage.profileUser || null);
+  const [profileUserLoading, setProfileUserLoading] = useState(false);
+  const [profileUserError, setProfileUserError] = useState("");
   const [profileUsername, setProfileUsername] = useState(initialPage.view === "profile" ? initialPage.username : null);
   const [selectedSet, setSelectedSet] = useState(initialPage.view === "set" ? initialPage.set : null);
   const [studyingSet, setStudyingSet] = useState(initialPage.view === "study" ? initialPage.set : null);
@@ -201,6 +203,47 @@ export default function App() {
       .catch(() => setCurrentUserData(null))
       .finally(() => setAuthLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!profileUsername) {
+      setProfileUser(null);
+      setProfileUserLoading(false);
+      setProfileUserError("");
+      setAchievements([]);
+      return undefined;
+    }
+
+    let active = true;
+    setProfileUser(null);
+    setProfileUserLoading(true);
+    setProfileUserError("");
+    setAchievements([]);
+
+    getUser(profileUsername)
+      .then((user) => {
+        if (active) setProfileUser(user);
+      })
+      .catch((error) => {
+        if (active) {
+          setProfileUser(null);
+          setProfileUserError(error.message || "Could not load this profile.");
+        }
+      })
+      .finally(() => {
+        if (active) setProfileUserLoading(false);
+      });
+    getAchievements(profileUsername)
+      .then(({ achievements: loadedAchievements }) => {
+        if (active) setAchievements(loadedAchievements);
+      })
+      .catch(() => {
+        if (active) setAchievements([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [profileUsername]);
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
@@ -319,11 +362,8 @@ export default function App() {
   function openProfile(username) {
     if (!username) return;
     setProfileUsername(username);
-    setAchievements([]);
     setSelectedSet(null);
     setNotice("");
-    getUser(username).then(setProfileUser).catch(() => setProfileUser(null));
-    getAchievements(username).then(({ achievements: loadedAchievements }) => setAchievements(loadedAchievements)).catch(() => setAchievements([]));
   }
 
   function openSet(set) {
@@ -483,6 +523,7 @@ export default function App() {
   }
 
   async function removeFriend(username) {
+    if (!window.confirm(`Are you sure you want to unadd @${username}? They will be removed from your friends list.`)) return;
     try {
       await removeFriendApi(username);
       setFriends((current) => current.filter((item) => item.username.toLowerCase() !== username.toLowerCase()));
@@ -681,6 +722,10 @@ export default function App() {
         ) : profileUsername ? (
           <ProfilePage
             username={profileUsername}
+            isAuthenticated={Boolean(currentUser)}
+            currentUsername={currentUser}
+            profileLoading={profileUserLoading}
+            profileError={profileUserError}
             backLabel={activeTab.toLowerCase()}
             user={profileUser}
             friends={friends}

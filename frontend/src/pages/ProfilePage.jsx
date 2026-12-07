@@ -12,7 +12,7 @@ const achievementTypes = [
   { key: "flashcard_sets", label: "Flashcard sets", icon: Award },
 ];
 
-export default function ProfilePage({ username, backLabel, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, onRequestLogin }) {
+export default function ProfilePage({ username, backLabel, user, friends, requests, leaderboard, sets, achievements, outgoingRequests, onBack, onOpenProfile, onOpenSet, onRequestFriend, onRemoveFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, isAuthenticated, currentUsername, profileLoading, profileError, onRequestLogin }) {
   const [profileView, setProfileView] = useState("sets");
   const [friendMenuOpen, setFriendMenuOpen] = useState(false);
   const friendMenuRef = useRef(null);
@@ -39,7 +39,9 @@ export default function ProfilePage({ username, backLabel, user, friends, reques
   const incomingRequest = requests.find((item) => item.username === username);
   const outgoingRequest = outgoingRequests.find((item) => item.username === username);
   const standing = leaderboard.findIndex((entry) => entry.username === username);
-  const points = user?.points ?? friend?.points ?? leaderboard.find((entry) => entry.username === username)?.points ?? 0;
+  const fallbackPoints = friend?.points ?? leaderboard.find((entry) => entry.username === username)?.points;
+  const points = user?.points ?? fallbackPoints ?? (profileLoading ? "…" : profileError ? "—" : 0);
+  const pointsLabel = points === "…" ? "loading" : points === "—" ? "unavailable" : "points";
   const color = friend?.color ?? leaderboard.find((entry) => entry.username === username)?.color ?? profileColors[username.length % profileColors.length];
   const createdSets = sets.filter((set) => set.owner?.toLowerCase() === username.toLowerCase());
   const isCurrentUser = Boolean(isAuthenticated && username.toLowerCase() === currentUsername?.toLowerCase());
@@ -70,7 +72,7 @@ export default function ProfilePage({ username, backLabel, user, friends, reques
       </div>
 
       <div className={`profile-stats ${isCurrentUser ? "" : "profile-stats-four"}`}>
-        <div><Trophy size={18} /><strong>{points}</strong><span>points</span></div>
+        <div><Trophy size={18} /><strong>{points}</strong><span>{pointsLabel}</span></div>
         <div><BookOpen size={18} /><strong>{createdSets.length}</strong><span>study sets</span></div>
         <div><Trophy size={18} /><strong>{standing >= 0 ? `#${standing + 1}` : "—"}</strong><span>leaderboard rank</span></div>
         {!isCurrentUser && isAuthenticated && <div className={`relationship-stat relationship-${relationship}`}>

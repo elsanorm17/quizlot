@@ -38,8 +38,9 @@ export async function logOut() {
 
 export async function getUser(username) {
   const response = await apiFetch(`${API_BASE}/api/users/${encodeURIComponent(username)}`);
-  if (!response.ok) throw new Error("Could not load user");
-  return response.json();
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Could not load user");
+  return data;
 }
 
 export async function getStudySets() {
