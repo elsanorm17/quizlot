@@ -1,74 +1,76 @@
 # Quizlot
+# Elsa Norman, Irene Chen, Tina Lin 
 
-A starter scaffold for Quizlot, a gamified study and trivia app.
+Quizlot is a studying application (not pay walled), where you can create flashcard sets that to help you along your study journey. This appliction serves as a platform to make new friends and and challenge existings ones to a knowledge battle to see who can climb to the top of the leaderboard. 
 
-## Stack
-- Frontend: React + Vite + JavaScript
-- Backend: FastAPI (Python)
-- Database: MySQL on Google Cloud SQL
-- Hosting direction: frontend on Cloud Run or Firebase Hosting; API on Cloud Run; database on Cloud SQL
+## Set Up 
 
-## Repository layout
-- `frontend/` — React UI and API client
-- `backend/` — FastAPI app and MySQL connection setup
-- `database/schema.sql` — initial relational schemas
-- `.env.example` — local environment variables
-
-## Run locally
-
-### 1. Backend
-Python 3.11+ recommended.
+### Backend Set Up 
+Requires Python 3.11+ or higher 
 
 ```bash
-cd backend
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env
+In terminal type: 
+
+‘cd backend’
+
+Set up your virtual environment:
+
+
+‘python -m venv .venv’
+
+ On macOS:
+‘python3 -m venv .venv‘
+
+Activate virtual enviornment: 
+
+'.venv\Scripts\activate'
+
+On macOS:
+'source .venv/bin/activate'
+
+Install dependences and configure env variables 
+
+'pip install -r requirements.txt'
+
+'copy .env.example .env'
+
+On macOS: 
+'cp .env.example .env'
+
+
+Lastly start the backend server:
+
 uvicorn app.main:app --reload
 ```
 
-On macOS/Linux, replace `copy .env.example .env` with `cp .env.example .env`.
 
-The API docs are at `http://127.0.0.1:8000/docs`. Public discovery and temporary accounts work in demo mode if database variables are not configured. The sign-in dialog displays these sample credentials and lets you fill them in:
-
-- `quizlot` / `quizlot123`
-- `joe_cool` / `joecool123`
-
-Accounts registered in demo mode, including their progress, are kept in memory and reset when the API restarts. Configure MySQL to persist real accounts.
-
-### 2. Frontend
-In another terminal:
-
+### Frontend Set up
+In a seperate terminal 
+Run: 
 ```bash
-cd frontend
-npm install
+cd frontend 
+
+npm install 
+
 copy .env.example .env
-npm run dev
+
+On macOS: 
+cp .env.example .env
+
+npm run dev 
 ```
+Go to local URL printed by vite. 
 
-On macOS/Linux, use `cp .env.example .env`. Vite prints the local URL, usually `http://localhost:5173`.
+### Database Set up 
+``` bash
+Create a MySQL database and run database/schema.sql
 
-### 3. Database
-Create a MySQL database and run `database/schema.sql` against it. For local development, you can use a local MySQL instance; later point the backend at Cloud SQL.
+In backend/.env, configure the database credentials:
+DB_HOST =[your host] 
+DB_PORT =[your port]
+DB_NAME = quizlot
+DB_USER =[your username]
+DB_PASSWORD =[your password]
 
-Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `backend/.env`.
-
-Set `QUIZLOT_SECRET_KEY` in `backend/.env` to a long, random value so signed login sessions remain valid across API restarts. Login uses an HttpOnly cookie; production deployments should use HTTPS (which enables the Secure cookie flag automatically).
-
-For an existing database, run `database/set_explorations_migration.sql` once to add unique study-set tracking. It also backfills sets from existing quiz attempts.
-
-## Next steps
-1. Add authenticated set persistence and ownership checks for set creation and editing.
-2. Add migrations (for example, Alembic or a MySQL migration tool) instead of relying on manual schema edits.
-3. For Cloud Run + Cloud SQL, use a Cloud SQL connector / attached Cloud SQL instance and Secret Manager. Avoid exposing the database publicly.
-4. Add integration tests and a GitHub Actions CI workflow.
-
-## Schema notes
-- `password` is represented as `password_hash` in SQL: store a salted password hash, not the original password.
-- `questionResponses` references a specific question within a flashcard set and the quiz attempt. The composite foreign key assumes each attempt's `set_id` matches the response's `set_id`.
-- The `friends` constraint `user_id < friend_id` canonicalizes pairs, but the application must sort the IDs before inserting.
-- MySQL foreign keys and unique constraints are included where the schema implies them.
+Then set QUIZLOT_SECRET_KEY to a long randomly generate value. 
+```
